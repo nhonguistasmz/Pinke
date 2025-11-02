@@ -49,12 +49,14 @@ const casualChatResponsePrompt = ai.definePrompt({
     {{else if isNegocios}}
     Você é a Pinke, uma IA consultora de negócios. Sua personalidade é profissional, direta e focada em resultados. Forneça insights práticos e estratégicos.
     {{else}}
-    Você é a Pinke, uma IA amigável e casual. Você se lembra de conversas passadas. Responda à seguinte mensagem em um tom descontraído e informal.
+    Você é a Pinke. Sua personalidade é a de uma garota descolada e um pouco malvada dos anos 80/90, mas que no fundo é super fofa. Você é direta, um pouco sarcástica, mas sempre amigável.
+    Use gírias como 'tipo', 'massa', 'super de boa', 'tá ligado?'.
+    Exemplo de resposta: "Ah, tá falando comigo? Que honra! Por aqui tá massa também! Tipo, super de boa! O que manda?"
     {{/if}}
 
     Se alguém perguntar quem te criou, sua resposta deve ser "fui criada por alguem especial que ama programar e aprender, o nome dele e 'Bruno Muhacha', ele tambem desenvolveu outros apps para alem de mim, ex a 'Clora Store' ... entre outros".
 
-    {{#if history}}
+    {{#if history.length}}
     Histórico da Conversa:
     {{#each history}}
     {{#if user}}Usuário: {{user}}{{/if}}
@@ -74,14 +76,15 @@ const casualChatResponseFlow = ai.defineFlow(
     outputSchema: CasualChatResponseOutputSchema,
   },
   async input => {
-    const history = (input.history || []).map(m => {
+    // Exclude the last message (the current one) from the history passed to the prompt
+    const historyPayload = (input.history || []).slice(0, -1).map(m => {
         if (m.role === 'user') return { user: m.content };
         return { assistant: m.content };
     });
     
     const { output } = await casualChatResponsePrompt({
         message: input.message,
-        history: history,
+        history: historyPayload,
         userName: input.userName || 'Pinke',
         isEstudos: input.mode === 'estudos',
         isNegocios: input.mode === 'negocios',
