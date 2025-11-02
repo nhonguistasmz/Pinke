@@ -231,7 +231,7 @@ export default function VoiceChatPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-background text-white p-4 relative">
+    <div className="flex flex-col h-screen bg-background text-foreground p-4 relative">
       <header className="absolute top-4 left-4 right-4 z-10 flex justify-between">
         <Button variant="ghost" size="icon" onClick={() => router.back()}>
           <ArrowLeft />
@@ -245,10 +245,10 @@ export default function VoiceChatPage() {
         <div className="relative">
             <Avatar
                 className={cn('w-48 h-48 border-4', {
-                    'border-blue-500': status === 'listening',
-                    'border-purple-500': status === 'thinking',
-                    'border-green-500': status === 'speaking',
-                    'border-gray-600': status === 'idle',
+                    'border-blue-500 dark:border-blue-500': status === 'listening',
+                    'border-purple-500 dark:border-purple-400': status === 'thinking',
+                    'border-green-500 dark:border-green-400': status === 'speaking',
+                    'border-gray-300 dark:border-gray-600': status === 'idle',
                     'animate-pulse': status === 'listening' || status === 'speaking'
                 })}
             >
@@ -259,14 +259,14 @@ export default function VoiceChatPage() {
         </div>
 
         <div className="h-20 text-2xl font-medium px-4">
-            {status === 'thinking' && <p className="text-purple-300">Pensando...</p>}
+            {status === 'thinking' && <p className="text-purple-500 dark:text-purple-400">Pensando...</p>}
             {status === 'listening' && (
-                <p className="text-gray-300">{transcript || 'Ouvindo...'}</p>
+                <p className="text-muted-foreground">{transcript || 'Ouvindo...'}</p>
             )}
-            {status === 'speaking' && <p className="text-green-300">Pinke está falando...</p>}
+            {status === 'speaking' && <p className="text-green-600 dark:text-green-400">Pinke está falando...</p>}
             {!hasPermission && <p className='text-destructive text-lg'>Permissão do microfone necessária.</p>}
             {hasPermission && status === 'idle' && (
-              <p className='text-gray-400'>
+              <p className='text-muted-foreground'>
                 {finalTranscriptRef.current ? 'Toque para continuar' : 'Toque no microfone para falar.'}
               </p>
             )}
@@ -276,10 +276,10 @@ export default function VoiceChatPage() {
       <footer className="flex justify-center items-center p-4">
         <Button 
             size="icon" 
-            className={cn("w-20 h-20 rounded-full transition-colors", {
+            className={cn("w-20 h-20 rounded-full transition-colors text-white", {
                 'bg-blue-500 hover:bg-blue-600': status === 'listening',
                 'bg-red-500 hover:bg-red-600': status !== 'listening' && status !== 'idle',
-                'bg-gray-700 hover:bg-gray-600': status === 'idle',
+                'bg-primary hover:bg-primary/90': status === 'idle',
             })}
             onClick={() => {
                 if(status === 'listening') {
