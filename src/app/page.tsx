@@ -73,16 +73,14 @@ export default function Home() {
               <div
                 key={message.id}
                 className={`flex items-start gap-4 ${
-                  message.role === "user" ? "" : "justify-end"
+                  message.role === "user" ? "justify-end" : ""
                 }`}
               >
-                {message.role === "user" && (
+                {message.role === "assistant" && (
                   <Avatar className="w-8 h-8">
-                    <AvatarImage
-                      src="https://github.com/shadcn.png"
-                      alt="User"
-                    />
-                    <AvatarFallback>U</AvatarFallback>
+                    <AvatarFallback className="bg-primary/20 text-primary">
+                      <Bot className="w-5 h-5" />
+                    </AvatarFallback>
                   </Avatar>
                 )}
                 <div
@@ -94,11 +92,13 @@ export default function Home() {
                 >
                   <p>{message.content}</p>
                 </div>
-                {message.role === "assistant" && (
+                {message.role === "user" && (
                   <Avatar className="w-8 h-8">
-                    <AvatarFallback>
-                      <Bot className="w-5 h-5" />
-                    </AvatarFallback>
+                    <AvatarImage
+                      src="https://github.com/shadcn.png"
+                      alt="User"
+                    />
+                    <AvatarFallback>U</AvatarFallback>
                   </Avatar>
                 )}
               </div>
@@ -111,12 +111,12 @@ export default function Home() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Digite sua mensagem..."
-              className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary"
+              className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
             />
             <Button
               type="submit"
               size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 shadow-[0_0_15px_hsl(var(--primary)/0.7)]"
               disabled={!input.trim()}
             >
               <Send className="w-5 h-5" />
