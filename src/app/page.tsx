@@ -25,6 +25,7 @@ interface UserProfileData {
 
 export default function Home() {
   const [input, setInput] = useState("");
+  const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const [glowColor, setGlowColor] = useState('hsl(310, 100%, 70%)');
   const [titleGlowColor, setTitleGlowColor] = useState('hsl(310, 100%, 70%)');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -59,7 +60,7 @@ export default function Home() {
   }, []);
 
   const messagesQuery = useMemoFirebase(() => {
-    if (!user || !currentConversation) return null;
+    if (!user || user.isAnonymous || !currentConversation) return null;
     return query(
       collection(
         firestore,
@@ -73,7 +74,15 @@ export default function Home() {
     );
   }, [user, currentConversation, firestore]);
 
-  const { data: messages, isLoading: isLoadingMessages } = useCollection<Message>(messagesQuery);
+  const { data: firestoreMessages, isLoading: isLoadingMessages } = useCollection<Message>(messagesQuery);
+
+  const messages = user?.isAnonymous ? localMessages : firestoreMessages;
+
+  useEffect(() => {
+    if (!currentConversation) {
+      setLocalMessages([]);
+    }
+  }, [currentConversation]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -82,59 +91,74 @@ export default function Home() {
     const tempInput = input;
     setInput("");
   
-    let conversationId = currentConversation?.id;
-    let isNewConversation = !conversationId;
-  
-    // Create a new conversation if one doesn't exist
-    if (isNewConversation) {
-      const newConversationRef = await addDocumentNonBlocking(
-        collection(firestore, "users", user.uid, "conversations"),
-        {
-          startTime: Timestamp.now(),
-          userId: user.uid,
-        }
-      );
-      conversationId = newConversationRef.id;
-      // Set the new conversation as current, but without a title yet
-      setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid });
-    }
-  
-    if (!conversationId) return;
-
-    const userMessage: Omit<Message, "id"> = {
+    const userMessage: Message = {
+      id: Date.now().toString(),
       role: "user",
       content: tempInput,
       timestamp: Timestamp.now(),
     };
   
-    // Add the user's message
+    // Optimistically update UI
+    const updatedMessages = [...(messages || []), userMessage];
+    if (user.isAnonymous) {
+      setLocalMessages(updatedMessages);
+    }
+  
+    if (user.isAnonymous) {
+      const history = updatedMessages.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content }));
+      const { response } = await casualChatResponse({
+        message: tempInput,
+        history,
+      });
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: response,
+        timestamp: Timestamp.now(),
+      };
+      setLocalMessages(prev => [...prev, assistantMessage]);
+      return;
+    }
+  
+    // --- Authenticated user logic ---
+    let conversationId = currentConversation?.id;
+    let isNewConversation = !conversationId;
+  
+    if (isNewConversation) {
+      const newConversationRef = await addDocumentNonBlocking(
+        collection(firestore, "users", user.uid, "conversations"),
+        { startTime: Timestamp.now(), userId: user.uid }
+      );
+      conversationId = newConversationRef.id;
+      setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid });
+    }
+  
+    if (!conversationId) return;
+  
+    // Add user message to Firestore
     await addDocumentNonBlocking(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
-      userMessage
+      { role: userMessage.role, content: userMessage.content, timestamp: userMessage.timestamp }
     );
-
-    // If it's a new conversation, generate and update it with a title from the first message
+  
     if (isNewConversation) {
       const { title } = await generateConversationTitle({ message: tempInput });
       const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
-      // Update the current conversation in context with the new title
-      setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid, title });
+      setCurrentConversation(prev => prev ? { ...prev, title } : null);
     }
   
-    // Fetch the updated history
+    // Fetch updated history for AI
     const historyQuery = query(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
       orderBy("timestamp", "asc")
     );
-  
     const historySnapshot = await getDocs(historyQuery);
-    const history = historySnapshot.docs.map(doc => doc.data() as Message);
+    const history = historySnapshot.docs.map(doc => doc.data() as Omit<Message, 'id'>);
   
-    // Call the AI with the full history
     const { response } = await casualChatResponse({
       message: tempInput,
-      history: history.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content })),
+      history: history.map(h => ({ role: h.role, content: h.content })),
     });
   
     const assistantMessage: Omit<Message, "id"> = {

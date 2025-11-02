@@ -1,7 +1,7 @@
 "use client";
 
 import type { Metadata } from "next";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase } from "@/firebase";
+import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking } from "@/firebase";
 import { ConversationProvider, useConversations } from "@/lib/conversation-provider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useUser, useFirestore } from "@/firebase/provider";
@@ -37,6 +37,18 @@ import { doc } from 'firebase/firestore';
 
 function ConversationsList() {
   const { conversations, setCurrentConversation, currentConversation, startNewConversation } = useConversations();
+  const { user } = useUser();
+
+  if (user?.isAnonymous) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="New Chat" onClick={startNewConversation}>
+          <PlusSquare />
+          <span>New Chat</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  }
 
   return (
     <>
@@ -120,6 +132,7 @@ function UserProfile() {
 interface UserData {
   name: string;
   photoURL?: string;
+  theme?: 'light' | 'dark';
 }
 
 function UserAvatar() {
@@ -156,20 +169,33 @@ function UserAvatar() {
 
 function MainLayout({
   children,
-  theme,
-  toggleTheme,
 }: Readonly<{
   children: React.ReactNode;
-  theme: "dark" | "light";
-  toggleTheme: () => void;
 }>) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
   const userDocRef = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || user.isAnonymous) return null;
     return doc(firestore, 'users', user.uid);
   }, [user, firestore]);
+
   const { data: userData } = useDoc<UserData>(userDocRef);
+
+  useEffect(() => {
+    if (userData?.theme) {
+      setTheme(userData.theme);
+    }
+  }, [userData?.theme]);
+
+  const toggleTheme = () => {
+    const newTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(newTheme);
+    if (userDocRef) {
+      setDocumentNonBlocking(userDocRef, { theme: newTheme }, { merge: true });
+    }
+  };
 
   return (
     <html lang="en" className={theme} suppressHydrationWarning>
@@ -232,16 +258,11 @@ function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-
-  const toggleTheme = () => {
-    setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
-  };
 
   return (
     <FirebaseClientProvider>
       <ConversationProvider>
-        <MainLayout theme={theme} toggleTheme={toggleTheme}>
+        <MainLayout>
           {children}
         </MainLayout>
       </ConversationProvider>

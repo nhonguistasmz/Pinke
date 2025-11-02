@@ -31,7 +31,7 @@ export const ConversationProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
 
   const conversationsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || user.isAnonymous) return null;
     return query(
       collection(firestore, `users/${user.uid}/conversations`),
       orderBy("startTime", "desc")
@@ -44,6 +44,13 @@ export const ConversationProvider = ({ children }: { children: ReactNode }) => {
     setCurrentConversation(null);
     router.push('/');
   };
+  
+  // If the user logs out or becomes anonymous, clear the conversations
+  useEffect(() => {
+    if (!user || user.isAnonymous) {
+      setCurrentConversation(null);
+    }
+  }, [user]);
 
   const contextValue = {
     conversations: conversations || [],
