@@ -1,13 +1,63 @@
 "use client";
 
+import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Bot, Send, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Message } from "@/lib/types";
+import { casualChatResponse } from "@/ai/flows/casual-chat-response";
 
 export default function Home() {
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: "1",
+      role: "assistant",
+      content: "Claro! Para qual cidade você gostaria de saber a previsão?",
+    },
+    {
+      id: "0",
+      role: "user",
+      content: "Olá! Qual é a previsão do tempo para amanhã?",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+
+    const userMessage: Message = {
+      id: String(Date.now()),
+      role: "user",
+      content: input,
+    };
+
+    setMessages((prev) => [userMessage, ...prev]);
+    setInput("");
+
+    const { response } = await casualChatResponse({ message: input });
+
+    const assistantMessage: Message = {
+      id: String(Date.now() + 1),
+      role: "assistant",
+      content: response,
+    };
+
+    setMessages((prev) => [assistantMessage, ...prev]);
+  };
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+  }, [messages]);
+
   return (
     <div className="flex flex-col h-screen bg-background">
       <header className="p-4 border-b border-border flex items-center justify-between">
@@ -17,32 +67,49 @@ export default function Home() {
         </div>
       </header>
       <div className="flex-1 flex flex-col gap-4 p-4">
-        <ScrollArea className="flex-1">
-          <div className="flex flex-col gap-4 pr-4">
-            <div className="flex items-start gap-4">
-              <Avatar className="w-8 h-8">
-                <AvatarImage src="https://github.com/shadcn.png" alt="User" />
-                <AvatarFallback>U</AvatarFallback>
-              </Avatar>
-              <div className="bg-primary text-primary-foreground p-3 rounded-lg max-w-lg shadow-md">
-                <p>Olá! Qual é a previsão do tempo para amanhã?</p>
+        <ScrollArea className="flex-1" ref={scrollAreaRef}>
+          <div className="flex flex-col-reverse gap-4 pr-4">
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={`flex items-start gap-4 ${
+                  message.role === "user" ? "" : "justify-end"
+                }`}
+              >
+                {message.role === "user" && (
+                  <Avatar className="w-8 h-8">
+                    <AvatarImage
+                      src="https://github.com/shadcn.png"
+                      alt="User"
+                    />
+                    <AvatarFallback>U</AvatarFallback>
+                  </Avatar>
+                )}
+                <div
+                  className={`${
+                    message.role === "user"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-secondary-foreground"
+                  } p-3 rounded-lg max-w-lg shadow-md`}
+                >
+                  <p>{message.content}</p>
+                </div>
+                {message.role === "assistant" && (
+                  <Avatar className="w-8 h-8">
+                    <AvatarFallback>
+                      <Bot className="w-5 h-5" />
+                    </AvatarFallback>
+                  </Avatar>
+                )}
               </div>
-            </div>
-            <div className="flex items-start gap-4 justify-end">
-               <div className="bg-secondary text-secondary-foreground p-3 rounded-lg max-w-lg shadow-md">
-                <p>Claro! Para qual cidade você gostaria de saber a previsão?</p>
-              </div>
-              <Avatar className="w-8 h-8">
-                <AvatarFallback>
-                  <Bot className="w-5 h-5"/>
-                </AvatarFallback>
-              </Avatar>
-            </div>
+            ))}
           </div>
         </ScrollArea>
         <div className="mt-auto">
-           <form className="relative">
+          <form onSubmit={handleSubmit} className="relative">
             <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
               placeholder="Digite sua mensagem..."
               className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary"
             />
@@ -50,6 +117,7 @@ export default function Home() {
               type="submit"
               size="icon"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90"
+              disabled={!input.trim()}
             >
               <Send className="w-5 h-5" />
             </Button>
