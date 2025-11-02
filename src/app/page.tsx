@@ -222,7 +222,7 @@ export default function Home() {
         </div>
         <SidebarTrigger className="md:hidden" />
       </header>
-      <div className="flex-1 flex flex-col gap-4 p-4">
+      <div className="flex-1 flex flex-col gap-4 p-4 overflow-hidden">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="flex flex-col gap-4 pr-4">
             {(messages || []).map((message) => (
@@ -281,7 +281,8 @@ export default function Home() {
             )}
           </div>
         </ScrollArea>
-        <div className="mt-auto">
+      </div>
+      <div className="p-4 pt-0">
           {(!messages || messages.length === 0) && (
              <div className="mb-4 flex flex-col md:flex-row gap-2 md:overflow-x-auto pb-2">
                 {iceBreakers.map((q) => (
@@ -321,7 +322,6 @@ export default function Home() {
             </Button>
           </form>
         </div>
-      </div>
     </div>
   );
 }
