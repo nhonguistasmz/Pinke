@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, User } from "lucide-react";
+import { Sparkles, Send } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
@@ -12,6 +12,7 @@ import { casualChatResponse } from "@/ai/flows/casual-chat-response";
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [glowColor, setGlowColor] = useState('hsl(var(--primary))');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -37,6 +38,12 @@ export default function Home() {
 
     setMessages((prev) => [assistantMessage, ...prev]);
   };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+    const hue = Math.floor(Math.random() * 360);
+    setGlowColor(`hsl(${hue}, 100%, 70%)`);
+  }
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -98,14 +105,20 @@ export default function Home() {
           <form onSubmit={handleSubmit} className="relative">
             <Input
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={handleInputChange}
               placeholder="Digite sua mensagem..."
-              className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
+              className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 transition-shadow duration-300"
+              style={{
+                boxShadow: `0 0 15px ${glowColor}80`,
+              }}
             />
             <Button
               type="submit"
               size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 shadow-[0_0_15px_hsl(var(--primary)/0.7)]"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 transition-all duration-300"
+              style={{
+                boxShadow: `0 0 15px ${glowColor}B3`,
+              }}
               disabled={!input.trim()}
             >
               <Send className="w-5 h-5" />
