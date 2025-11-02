@@ -12,8 +12,9 @@ import { useAuth, useCollection, useMemoFirebase } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 import { getFirestore, collection, query, orderBy, Timestamp, getDocs } from "firebase/firestore";
-import { useCurrentConversation } from "@/lib/conversations";
 import { useUser } from "@/firebase/provider";
+import { useConversations } from "@/lib/conversation-provider";
+
 
 export default function Home() {
   const [input, setInput] = useState("");
@@ -23,7 +24,7 @@ export default function Home() {
   const auth = useAuth();
   const firestore = getFirestore();
   const { user, isUserLoading } = useUser();
-  const { currentConversation, setCurrentConversation } = useCurrentConversation();
+  const { currentConversation, setCurrentConversation } = useConversations();
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -42,7 +43,7 @@ export default function Home() {
         currentConversation.id,
         "messages"
       ),
-      orderBy("timestamp", "asc") // Changed to 'asc' to get messages in chronological order
+      orderBy("timestamp", "asc")
     );
   }, [user, currentConversation, firestore]);
 
@@ -66,7 +67,7 @@ export default function Home() {
         }
       );
       conversationId = newConversationRef.id;
-      setCurrentConversation({ id: conversationId });
+      setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid });
     }
   
     const userMessage: Omit<Message, "id"> = {
@@ -75,13 +76,13 @@ export default function Home() {
       timestamp: Timestamp.now(),
     };
   
+    if (!conversationId) return;
+
     // Wait for the user message to be added to ensure it's in the history for the AI
-    if (conversationId) {
-      await addDocumentNonBlocking(
-        collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
-        userMessage
-      );
-    }
+    await addDocumentNonBlocking(
+      collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
+      userMessage
+    );
   
     // Fetch the updated history
     const historyQuery = query(
@@ -157,7 +158,7 @@ export default function Home() {
                     message.role === "user"
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
-                  } p-3 rounded-full max-w-lg shadow-md`}
+                  } p-3 rounded-2xl max-w-lg shadow-md`}
                   style={{ wordBreak: 'break-word' }}
                 >
                   <p>{message.content}</p>
@@ -173,6 +174,25 @@ export default function Home() {
                 )}
               </div>
             ))}
+             {isLoadingMessages && !messages && (
+              <div className="flex items-center justify-center flex-1">
+                <p>Loading messages...</p>
+              </div>
+            )}
+            {!isLoadingMessages && !messages && currentConversation && (
+              <div className="flex items-center justify-center flex-1 text-center">
+                <p>This is the beginning of your conversation. <br/> Send a message to start.</p>
+              </div>
+            )}
+            {!currentConversation && (
+               <div className="flex flex-col items-center justify-center flex-1 text-center h-full">
+                <div className="p-6 bg-secondary rounded-full mb-4">
+                  <Sparkles className="w-12 h-12 text-primary" />
+                </div>
+                <h2 className="text-2xl font-bold">Hello! I'm Pinke.</h2>
+                <p className="text-muted-foreground">Start a new conversation or select one from the sidebar.</p>
+              </div>
+            )}
           </div>
         </ScrollArea>
         <div className="mt-auto">
@@ -185,6 +205,7 @@ export default function Home() {
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
+              disabled={!currentConversation && !input}
             />
             <Button
               type="submit"

@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Timestamp } from "firebase/firestore";
 
 interface Conversation {
   id: string;
+  userId: string;
+  startTime: Timestamp;
 }
 
 export const useCurrentConversation = () => {

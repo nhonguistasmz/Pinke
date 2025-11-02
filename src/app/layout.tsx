@@ -15,16 +15,55 @@ import {
   SidebarHeader,
   SidebarFooter,
   SidebarContent,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { FirebaseClientProvider } from "@/firebase";
+import { ConversationProvider, useConversations } from "@/lib/conversation-provider";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Metadata is not supported in client components, so we comment it out.
 // export const metadata: Metadata = {
 //   title: 'Pinke AI',
 //   description: 'A friendly and casual AI assistant.',
 // };
+
+function ConversationsList() {
+  const { conversations, setCurrentConversation, currentConversation, startNewConversation } = useConversations();
+
+  return (
+    <>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="New Chat" onClick={startNewConversation}>
+          <PlusSquare />
+          <span>New Chat</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+
+      <SidebarSeparator />
+      <ScrollArea className="flex-1">
+        <SidebarMenu>
+          {conversations.map((conv) => (
+            <SidebarMenuItem key={conv.id}>
+              <SidebarMenuButton
+                tooltip="View Chat"
+                isActive={currentConversation?.id === conv.id}
+                onClick={() => setCurrentConversation(conv)}
+              >
+                <MessageSquare />
+                <span className="truncate">
+                  {conv.firstMessage || `Chat - ${new Date(conv.startTime.toDate()).toLocaleTimeString()}`}
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </ScrollArea>
+    </>
+  );
+}
+
 
 function RootLayout({
   children,
@@ -35,6 +74,11 @@ function RootLayout({
 
   const toggleTheme = () => {
     setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
+  };
+
+  const handleExport = () => {
+    // This functionality will be fully implemented in page.tsx as it needs access to messages
+    alert("Export functionality will be available from the active chat window.");
   };
 
   return (
@@ -55,72 +99,51 @@ function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
-          <SidebarProvider>
-            <Sidebar>
-              <SidebarHeader>
-                <div className="p-2 flex items-center gap-2">
-                  <Avatar>
-                    <AvatarFallback>
-                      <Sparkles />
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col">
-                    <span className="text-lg font-semibold tracking-tight">
-                      Pinke
-                    </span>
+          <ConversationProvider>
+            <SidebarProvider>
+              <Sidebar>
+                <SidebarHeader>
+                  <div className="p-2 flex items-center gap-2">
+                    <Avatar>
+                      <AvatarFallback>
+                        <Sparkles />
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col">
+                      <span className="text-lg font-semibold tracking-tight">
+                        Pinke
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </SidebarHeader>
-              <SidebarContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton tooltip="Home" isActive>
-                      <Home />
-                      <span>Home</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton tooltip="New Chat">
-                      <PlusSquare />
-                      <span>New Chat</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton tooltip="Export Chat">
-                      <Download />
-                      <span>Export</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton tooltip="Settings">
-                      <Settings />
-                      <span>Settings</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarContent>
-              <SidebarFooter className="flex-col !items-stretch">
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      tooltip="Toggle Theme"
-                      onClick={toggleTheme}
-                    >
-                      {theme === "dark" ? <Sun /> : <Moon />}
-                      <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton tooltip="Profile">
-                      <UserCircle />
-                      <span>Profile</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarFooter>
-            </Sidebar>
-            <SidebarInset>{children}</SidebarInset>
-          </SidebarProvider>
+                </SidebarHeader>
+                <SidebarContent>
+                  <SidebarMenu>
+                    <ConversationsList />
+                  </SidebarMenu>
+                </SidebarContent>
+                <SidebarFooter className="flex-col !items-stretch">
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        tooltip="Toggle Theme"
+                        onClick={toggleTheme}
+                      >
+                        {theme === "dark" ? <Sun /> : <Moon />}
+                        <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton tooltip="Profile">
+                        <UserCircle />
+                        <span>Profile</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarFooter>
+              </Sidebar>
+              <SidebarInset>{children}</SidebarInset>
+            </SidebarProvider>
+          </ConversationProvider>
         </FirebaseClientProvider>
         <Toaster />
       </body>
