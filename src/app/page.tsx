@@ -8,35 +8,87 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
+import { useAuth, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase";
+import { initiateAnonymousSignIn, addDocumentNonBlocking } from "@/firebase";
+import { collection, query, orderBy, Timestamp } from "firebase/firestore";
+import { useCurrentConversation } from "@/lib/conversations";
 
 export default function Home() {
-  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [glowColor, setGlowColor] = useState('hsl(var(--primary))');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
+  const { currentConversation, setCurrentConversation } = useCurrentConversation();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [isUserLoading, user, auth]);
+
+  const messagesQuery = useMemoFirebase(() => {
+    if (!user || !currentConversation) return null;
+    return query(
+      collection(
+        firestore,
+        "users",
+        user.uid,
+        "conversations",
+        currentConversation.id,
+        "messages"
+      ),
+      orderBy("timestamp", "desc")
+    );
+  }, [user, currentConversation, firestore]);
+
+  const { data: messages, isLoading: isLoadingMessages } = useCollection<Message>(messagesQuery);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || !user) return;
 
-    const userMessage: Message = {
-      id: String(Date.now()),
+    let conversationId = currentConversation?.id;
+
+    const userMessage: Omit<Message, "id"> = {
       role: "user",
       content: input,
+      timestamp: Timestamp.now(),
     };
 
-    setMessages((prev) => [userMessage, ...prev]);
+    if (!conversationId) {
+      const newConversationRef = await addDocumentNonBlocking(
+        collection(firestore, "users", user.uid, "conversations"),
+        {
+          startTime: Timestamp.now(),
+          userId: user.uid,
+        }
+      );
+      conversationId = newConversationRef.id;
+      setCurrentConversation({ id: conversationId });
+    }
+
+    await addDocumentNonBlocking(
+      collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
+      userMessage
+    );
+
     setInput("");
 
     const { response } = await casualChatResponse({ message: input });
 
-    const assistantMessage: Message = {
-      id: String(Date.now() + 1),
+    const assistantMessage: Omit<Message, "id"> = {
       role: "assistant",
       content: response,
+      timestamp: Timestamp.now(),
     };
 
-    setMessages((prev) => [assistantMessage, ...prev]);
+    await addDocumentNonBlocking(
+      collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
+      assistantMessage
+    );
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -65,7 +117,7 @@ export default function Home() {
       <div className="flex-1 flex flex-col gap-4 p-4">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="flex flex-col-reverse gap-4 pr-4">
-            {messages.map((message) => (
+            {(messages || []).map((message) => (
               <div
                 key={message.id}
                 className={`flex items-start gap-4 ${
