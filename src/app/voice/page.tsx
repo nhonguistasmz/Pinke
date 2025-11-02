@@ -145,27 +145,38 @@ export default function VoiceChatPage() {
               if (status !== 'listening') return;
               
               let interimTranscript = '';
+              let isFinalResult = false;
               for (let i = event.resultIndex; i < event.results.length; ++i) {
                 if (event.results[i].isFinal) {
                     const finalChunk = event.results[i][0].transcript.trim();
                     if(finalChunk) {
                         finalTranscriptRef.current += finalChunk + ' ';
+                        isFinalResult = true;
                     }
                 } else {
                   interimTranscript += event.results[i][0].transcript;
                 }
               }
+
               if (isMountedRef.current) {
                 setTranscript(finalTranscriptRef.current + interimTranscript);
               }
-              
-              silenceTimerRef.current = setTimeout(() => {
-                  stopRecognition();
-                  const finalMessage = finalTranscriptRef.current.trim();
-                  if(finalMessage) {
-                    sendMessage(finalMessage);
-                  }
-              }, SILENCE_TIMEOUT);
+
+              if (isFinalResult) {
+                stopRecognition();
+                const finalMessage = finalTranscriptRef.current.trim();
+                if (finalMessage) {
+                  sendMessage(finalMessage);
+                }
+              } else {
+                silenceTimerRef.current = setTimeout(() => {
+                    stopRecognition();
+                    const finalMessage = (finalTranscriptRef.current + interimTranscript).trim();
+                    if(finalMessage) {
+                      sendMessage(finalMessage);
+                    }
+                }, SILENCE_TIMEOUT);
+              }
             };
 
             recognition.onerror = (event: any) => {
@@ -272,7 +283,7 @@ export default function VoiceChatPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-background text-foreground p-4 relative">
+    <div className="flex flex-col h-screen bg-background p-4 relative">
       <header className="absolute top-4 left-4 right-4 z-10 flex justify-between">
         <Button variant="ghost" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="text-foreground/80" />
@@ -286,7 +297,7 @@ export default function VoiceChatPage() {
         <div className="relative">
             <Avatar
                 className={cn('w-48 h-48 border-4', {
-                    'border-blue-500 dark:border-blue-500': status === 'listening',
+                    'border-blue-500 dark:border-blue-400': status === 'listening',
                     'border-purple-500 dark:border-purple-400': status === 'thinking',
                     'border-green-500 dark:border-green-400': status === 'speaking',
                     'border-gray-300 dark:border-gray-600': status === 'idle',
@@ -299,7 +310,7 @@ export default function VoiceChatPage() {
             </Avatar>
         </div>
 
-        <div className="h-20 text-2xl font-medium px-4">
+        <div className="h-20 text-2xl font-medium px-4 text-foreground">
             {status === 'thinking' && <p className="text-purple-500 dark:text-purple-400">Pensando...</p>}
             {status === 'listening' && (
                 <p className="text-muted-foreground">{transcript || 'Ouvindo...'}</p>
