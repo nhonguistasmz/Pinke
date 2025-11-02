@@ -5,9 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { generateImage } from '@/ai/flows/generate-image';
 import Image from 'next/image';
-import { ArrowLeft, Download, Sparkles } from 'lucide-react';
+import { ArrowLeft, Download, Sparkles, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+interface UserProfileData {
+    name: string;
+    email: string;
+    photoURL?: string;
+  }
 
 export default function ImaginePage() {
   const [prompt, setPrompt] = useState('');
@@ -15,6 +24,15 @@ export default function ImaginePage() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: userProfile } = useDoc<UserProfileData>(userDocRef);
 
   const handleGenerateImage = async () => {
     if (!prompt.trim()) {
@@ -25,10 +43,20 @@ export default function ImaginePage() {
       });
       return;
     }
+    if (!userProfile?.photoURL) {
+        toast({
+            variant: 'destructive',
+            title: 'Foto de perfil necessária',
+            description: 'Você precisa de uma foto de perfil para usar a função Imagine.',
+        });
+        return;
+    }
+
     setIsLoading(true);
-    setImageUrl('');
+    // Keep the old image while loading
+    // setImageUrl(''); 
     try {
-      const result = await generateImage({ prompt });
+      const result = await generateImage({ prompt, photoDataUri: userProfile.photoURL });
       setImageUrl(result.imageUrl);
     } catch (error) {
       console.error('Error generating image:', error);
@@ -43,14 +71,17 @@ export default function ImaginePage() {
   };
 
   const handleDownload = () => {
-    if (!imageUrl) return;
+    const urlToDownload = imageUrl || userProfile?.photoURL;
+    if (!urlToDownload) return;
     const link = document.createElement('a');
-    link.href = imageUrl;
+    link.href = urlToDownload;
     link.download = `${prompt.slice(0, 20).replace(/\s/g, '_') || 'generated-image'}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
+
+  const displayUrl = imageUrl || userProfile?.photoURL;
 
   return (
     <div className="flex flex-col h-screen bg-background p-4">
@@ -67,22 +98,25 @@ export default function ImaginePage() {
             <Sparkles className="w-16 h-16 animate-spin" />
             <p>Gerando sua imagem, aguarde um momento...</p>
           </div>
-        ) : imageUrl ? (
+        ) : displayUrl ? (
           <div className="relative w-full max-w-lg aspect-square">
-            <Image src={imageUrl} alt={prompt} layout="fill" objectFit="contain" className="rounded-lg" />
+            <Image src={displayUrl} alt={prompt || "Imagem do perfil"} layout="fill" objectFit="contain" className="rounded-lg" />
           </div>
         ) : (
           <div className="flex flex-col items-center text-center text-muted-foreground">
-            <Sparkles className="w-24 h-24 mb-4 text-primary/50" />
-            <p className="max-w-md">
-              Digite uma descrição no campo abaixo e veja a mágica acontecer. A Pinke irá gerar uma imagem única para você.
-            </p>
+            <User className="w-24 h-24 mb-4 text-primary/50" />
+             <Alert variant="destructive" className="max-w-md">
+              <AlertTitle>Foto de Perfil Necessária</AlertTitle>
+              <AlertDescription>
+                A função "Imagine" usa sua foto de perfil como base. Por favor, adicione uma foto ao seu perfil para começar a criar.
+              </AlertDescription>
+            </Alert>
           </div>
         )}
       </div>
       <div className="p-4 pt-0 space-y-4">
-        {imageUrl && !isLoading && (
-          <Button onClick={handleDownload} className="w-full">
+        {displayUrl && (
+          <Button onClick={handleDownload} className="w-full" disabled={isLoading}>
             <Download className="mr-2" />
             Baixar Imagem
           </Button>
@@ -91,14 +125,14 @@ export default function ImaginePage() {
           <Input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ex: um astronauta surfando em uma onda cósmica"
+            placeholder="Ex: me transforme em um personagem de anime..."
             className="w-full h-12 pr-24 rounded-full bg-muted focus-visible:ring-primary"
-            disabled={isLoading}
+            disabled={isLoading || !userProfile?.photoURL}
             onKeyDown={(e) => e.key === 'Enter' && handleGenerateImage()}
           />
           <Button
             onClick={handleGenerateImage}
-            disabled={isLoading}
+            disabled={isLoading || !userProfile?.photoURL}
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full"
           >
             <Sparkles className="mr-2" />

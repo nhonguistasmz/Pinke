@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview Define um fluxo Genkit para gerar uma imagem a partir de um prompt de texto.
+ * @fileOverview Define um fluxo Genkit para gerar uma imagem a partir de um prompt de texto e uma imagem base.
  *
  * Este arquivo exporta:
  * - generateImage: A função principal para chamar o fluxo de geração de imagem.
@@ -14,6 +14,9 @@ import { googleAI } from '@genkit-ai/google-genai';
 
 const GenerateImageInputSchema = z.object({
   prompt: z.string().describe('A descrição textual da imagem a ser gerada.'),
+  photoDataUri: z.string().describe(
+    "Uma foto para acompanhar a mensagem, como um URI de dados que deve incluir um tipo MIME e usar a codificação Base64. Formato esperado: 'data:<mimetype>;base64,<encoded_data>'."
+  ),
 });
 export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
 
@@ -32,10 +35,13 @@ const generateImageFlow = ai.defineFlow(
     inputSchema: GenerateImageInputSchema,
     outputSchema: GenerateImageOutputSchema,
   },
-  async ({ prompt }) => {
+  async ({ prompt, photoDataUri }) => {
     const { media } = await ai.generate({
       model: googleAI.model('gemini-pro-vision'),
-      prompt: `Gere uma imagem de: ${prompt}`
+      prompt: [
+        {text: prompt},
+        {media: {url: photoDataUri}}
+      ]
     });
 
     const imageUrl = media?.url;
