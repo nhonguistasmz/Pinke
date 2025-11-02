@@ -19,7 +19,7 @@ import {
   SidebarSeparator,
   SidebarMenuAction,
 } from "@/components/ui/sidebar";
-import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2 } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { ConversationProvider, useConversations } from "@/lib/conversation-provider";
@@ -248,6 +248,7 @@ function MainLayout({
 }>) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   const userDocRef = useMemoFirebase(() => {
@@ -291,7 +292,7 @@ function MainLayout({
         <SidebarProvider>
           <Sidebar>
             <SidebarHeader>
-              <Link href="/profile" className="p-2 flex items-center gap-2 text-foreground hover:no-underline">
+              <Link href="/" className="p-2 flex items-center gap-2 text-foreground hover:no-underline">
                   <UserAvatar />
                   <div className="flex flex-col">
                     <span className="text-lg font-semibold tracking-tight">
@@ -305,6 +306,15 @@ function MainLayout({
             </SidebarContent>
             <SidebarFooter className="flex-col !items-stretch">
               <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                      tooltip="Conversa por Voz"
+                      onClick={() => router.push('/voice')}
+                  >
+                      <Mic />
+                      <span>Voz</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     tooltip="Alternar Tema"
