@@ -15,7 +15,6 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { textToSpeech } from './text-to-speech';
 
 const ChatHistory = z.object({
   role: z.enum(['user', 'assistant']),
@@ -31,7 +30,6 @@ export type CasualChatResponseInput = z.infer<typeof CasualChatResponseInputSche
 
 const CasualChatResponseOutputSchema = z.object({
   response: z.string().describe('A resposta casual para a mensagem do usuário.'),
-  audio: z.string().optional().describe('O áudio gerado como um URI de dados de um arquivo WAV.'),
 });
 export type CasualChatResponseOutput = z.infer<typeof CasualChatResponseOutputSchema>;
 
@@ -72,27 +70,14 @@ const casualChatResponseFlow = ai.defineFlow(
         return { assistant: m.content };
     });
     
-    // Inicia a geração de texto, mas não espera a conclusão ainda.
-    const textResponsePromise = casualChatResponsePrompt({
+    const { output } = await casualChatResponsePrompt({
         message: input.message,
         history: history,
         userName: input.userName || 'Pinke',
     });
 
-    // Espera a resposta de texto estar pronta
-    const { output: textOutput } = await textResponsePromise;
-    const responseText = textOutput!.response;
-
-    // Inicia a geração de áudio com o texto obtido
-    const audioResponsePromise = textToSpeech({ text: responseText });
-
-    // Espera a geração do áudio ser concluída
-    const audioOutput = await audioResponsePromise;
-
-    // Retorna ambos
     return {
-        response: responseText,
-        audio: audioOutput.audio,
+        response: output!.response,
     };
   }
 );

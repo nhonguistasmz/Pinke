@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, Mic, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { casualChatResponse } from '@/ai/flows/casual-chat-response';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { useUser } from '@/firebase';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -33,41 +34,8 @@ export default function VoiceChatPage() {
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const finalTranscriptRef = useRef('');
   const isMountedRef = useRef(true);
-
-  const startRecognition = () => {
-    if (recognitionRef.current && status !== 'listening' && hasPermission) {
-      try {
-        finalTranscriptRef.current = '';
-        setTranscript('');
-        recognitionRef.current.start();
-      } catch (e) {
-        console.warn("Could not start recognition, it might already be active.", e);
-        if (isMountedRef.current) setStatus('idle');
-      }
-    }
-  };
-
-  const stopRecognition = () => {
-    if (recognitionRef.current && (status === 'listening' || (recognitionRef.current as any).recognizing)) {
-      recognitionRef.current.stop();
-    }
-  };
-
-  const handleSendFinalMessage = () => {
-    stopRecognition();
-    const messageToSend = finalTranscriptRef.current.trim();
-    if (messageToSend) {
-      sendMessage(messageToSend);
-    } else {
-        // If there's no final transcript, just go back to idle->listening
-        if(isMountedRef.current) {
-            setStatus('idle');
-            startRecognition();
-        }
-    }
-  };
   
-  const sendMessage = async (text: string) => {
+  const sendMessage = useCallback(async (text: string) => {
     if (!text.trim() || !isMountedRef.current) return;
 
     if (isMountedRef.current) setStatus('thinking');
@@ -81,27 +49,38 @@ export default function VoiceChatPage() {
     try {
         const aiHistory = historyRef.current.map(h => ({ role: h.role, content: h.text }));
         
-        const { response: aiText, audio: audioBase64 } = await casualChatResponse({
+        const { response: aiText } = await casualChatResponse({
             message: text,
             history: aiHistory,
             userName: user?.displayName || undefined,
         });
-        
+
         if (!isMountedRef.current) return;
+
         const newAssistantMessage: Message = { role: 'assistant', text: aiText };
         historyRef.current = [...historyRef.current, newAssistantMessage];
-        
-        if (isMuted || !audioBase64) {
-            setStatus('idle');
-            startRecognition();
-            return;
+
+        if (isMuted) {
+          setStatus('idle');
+          // eslint-disable-next-line @typescript-eslint/no-use-before-define
+          startRecognition();
+          return;
         }
+
+        const { audio: audioBase64 } = await textToSpeech({ text: aiText });
         
-        if (audioRef.current) {
+        if (!isMountedRef.current) return;
+        
+        if (audioRef.current && audioBase64) {
+            // eslint-disable-next-line @typescript-eslint/no-use-before-define
             stopRecognition();
             setStatus('speaking');
             audioRef.current.src = audioBase64;
             audioRef.current.play();
+        } else {
+            setStatus('idle');
+            // eslint-disable-next-line @typescript-eslint/no-use-before-define
+            startRecognition();
         }
 
     } catch (error) {
@@ -113,10 +92,46 @@ export default function VoiceChatPage() {
       });
       if (isMountedRef.current) {
         setStatus('idle');
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
         startRecognition();
       }
     }
-  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMuted, toast, user]);
+
+  const handleSendFinalMessage = useCallback(() => {
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    stopRecognition();
+    const messageToSend = finalTranscriptRef.current.trim();
+    if (messageToSend) {
+      sendMessage(messageToSend);
+    } else {
+        if(isMountedRef.current) {
+            setStatus('idle');
+            // eslint-disable-next-line @typescript-eslint/no-use-before-define
+            startRecognition();
+        }
+    }
+  }, [sendMessage]);
+
+  const startRecognition = useCallback(() => {
+    if (recognitionRef.current && status !== 'listening' && hasPermission) {
+      try {
+        finalTranscriptRef.current = '';
+        setTranscript('');
+        recognitionRef.current.start();
+      } catch (e) {
+        // console.warn("Could not start recognition, it might already be active.", e);
+        if (isMountedRef.current) setStatus('idle');
+      }
+    }
+  }, [hasPermission, status]);
+
+  const stopRecognition = useCallback(() => {
+    if (recognitionRef.current && (status === 'listening' || (recognitionRef.current as any).recognizing)) {
+      recognitionRef.current.stop();
+    }
+  }, [status]);
 
 
   useEffect(() => {
@@ -162,11 +177,10 @@ export default function VoiceChatPage() {
               
               if (localFinalTranscript){
                 finalTranscriptRef.current += localFinalTranscript;
-                handleSendFinalMessage();
-              } else {
-                 setTranscript(finalTranscriptRef.current + interimTranscript);
-                 silenceTimerRef.current = setTimeout(handleSendFinalMessage, SILENCE_TIMEOUT);
               }
+              setTranscript(finalTranscriptRef.current + interimTranscript);
+              silenceTimerRef.current = setTimeout(handleSendFinalMessage, SILENCE_TIMEOUT);
+              
             };
 
             recognition.onerror = (event: any) => {
@@ -178,7 +192,6 @@ export default function VoiceChatPage() {
                         description: 'Você precisa permitir o acesso ao microfone para usar o chat de voz.',
                     });
                 } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-                    // console.error('Speech recognition error:', event.error);
                     toast({
                         variant: 'destructive',
                         title: 'Erro de Reconhecimento',
@@ -241,7 +254,7 @@ export default function VoiceChatPage() {
     return () => {
       audio.removeEventListener('ended', handleAudioEnd);
     };
-  }, []);
+  }, [startRecognition]);
 
   const toggleMute = () => {
     setIsMuted(prev => {

@@ -17,6 +17,7 @@ import { useConversations } from "@/lib/conversation-provider";
 import { generateConversationTitle } from "@/ai/flows/generate-conversation-title";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
 interface UserProfileData {
   name: string;
@@ -41,6 +42,8 @@ export default function Home() {
   const formRef = useRef<HTMLFormElement>(null);
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
+  const router = useRouter();
+
 
   const auth = useAuth();
   const firestore = getFirestore();
@@ -239,20 +242,16 @@ export default function Home() {
   };
 
   const handleVoiceClick = () => {
+    if (input.trim()) {
+      formRef.current?.requestSubmit();
+      return;
+    }
+    
     if (isRecording) {
       recognitionRef.current?.stop();
       setIsRecording(false);
     } else {
-      if (recognitionRef.current) {
-        recognitionRef.current.start();
-        setIsRecording(true);
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Não suportado",
-          description: "O reconhecimento de voz não é suportado neste navegador.",
-        });
-      }
+        router.push('/voice');
     }
   };
   
@@ -372,13 +371,13 @@ export default function Home() {
               disabled={!user || isUserLoading}
             />
             <Button
-              type={input.trim() ? "submit" : "button"}
+              type="button"
               size="icon"
               className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 transition-all duration-300 ${isRecording ? 'animate-pulse' : ''}`}
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
-              onClick={!input.trim() ? handleVoiceClick : undefined}
+              onClick={handleVoiceClick}
               disabled={!user || isUserLoading}
             >
               {input.trim() ? <Send className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
