@@ -2,6 +2,7 @@
 
 import type { Metadata } from "next";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import {
@@ -17,11 +18,13 @@ import {
   SidebarContent,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { FirebaseClientProvider } from "@/firebase";
+import { FirebaseClientProvider, useAuth } from "@/firebase";
 import { ConversationProvider, useConversations } from "@/lib/conversation-provider";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useUser } from "@/firebase/provider";
+import { Button } from "@/components/ui/button";
 
 // Metadata is not supported in client components, so we comment it out.
 // export const metadata: Metadata = {
@@ -61,6 +64,45 @@ function ConversationsList() {
         </SidebarMenu>
       </ScrollArea>
     </>
+  );
+}
+
+function UserProfile() {
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    auth.signOut();
+    router.push('/');
+  };
+
+  const handleLogin = () => {
+    router.push('/login');
+  };
+
+  if (isUserLoading) {
+    return null; // Or a loading spinner
+  }
+
+  if (user && !user.isAnonymous) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="Sign Out" onClick={handleLogout}>
+          <LogOut />
+          <span>Sign Out</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  }
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton tooltip="Profile" onClick={handleLogin}>
+        <UserCircle />
+        <span>Profile</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }
 
@@ -125,12 +167,7 @@ function RootLayout({
                         <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton tooltip="Profile">
-                        <UserCircle />
-                        <span>Profile</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
+                    <UserProfile />
                   </SidebarMenu>
                 </SidebarFooter>
               </Sidebar>
