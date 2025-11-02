@@ -70,17 +70,56 @@ export default function ProfilePage() {
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !user) return;
-
+  
     setIsUploading(true);
     try {
       const reader = new FileReader();
       reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const photoURL = reader.result as string;
-        const userRef = doc(firestore, 'users', user.uid);
-        await setDocumentNonBlocking(userRef, { photoURL }, { merge: true });
-        toast({ title: 'Profile picture updated!' });
-        setIsUploading(false);
+      reader.onload = (readerEvent) => {
+        const img = new Image();
+        img.src = readerEvent.target?.result as string;
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          const size = 512;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          
+          if (!ctx) {
+            setIsUploading(false);
+            toast({
+              variant: 'destructive',
+              title: 'Error processing image',
+              description: 'Could not get canvas context.',
+            });
+            return;
+          }
+  
+          // Scale and crop the image to fit 512x512
+          const sourceWidth = img.width;
+          const sourceHeight = img.height;
+          const sourceSize = Math.min(sourceWidth, sourceHeight);
+          const sourceX = (sourceWidth - sourceSize) / 2;
+          const sourceY = (sourceHeight - sourceSize) / 2;
+          
+          ctx.drawImage(img, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
+          
+          const resizedPhotoURL = canvas.toDataURL(file.type);
+  
+          const userRef = doc(firestore, 'users', user.uid);
+          await setDocumentNonBlocking(userRef, { photoURL: resizedPhotoURL }, { merge: true });
+          
+          toast({ title: 'Profile picture updated!' });
+          setIsUploading(false);
+        };
+        img.onerror = () => {
+          setIsUploading(false);
+          toast({
+            variant: 'destructive',
+            title: 'Error loading image',
+            description: 'The selected file could not be loaded as an image.',
+          });
+        };
       };
       reader.onerror = (error) => {
         throw error;
