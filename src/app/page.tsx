@@ -74,7 +74,7 @@ export default function Home() {
               >
                 {message.role === "assistant" && (
                   <Avatar className="w-8 h-8">
-                    <AvatarFallback className="bg-primary/20 text-primary">
+                    <AvatarFallback className="bg-primary/20 text-primary rounded-full">
                       <Sparkles className="w-5 h-5" />
                     </AvatarFallback>
                   </Avatar>
