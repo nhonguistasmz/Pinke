@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, Mic, Paperclip, X } from "lucide-react";
+import { Sparkles, Send, Mic, Paperclip, X, FileText } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
@@ -167,7 +167,9 @@ export default function Home() {
     setIsThinking(true);
 
     let photoDataUri: string | undefined = undefined;
-    if (file) {
+    let isImage = file?.type.startsWith('image/');
+
+    if (file && isImage) {
         try {
             photoDataUri = await fileToDataUri(file);
         } catch (error) {
@@ -180,14 +182,24 @@ export default function Home() {
             setIsThinking(false);
             return;
         }
+    } else if (file && !isImage) {
+      // For now, just show a message that this is not implemented
+       toast({
+        variant: "default",
+        title: "Funcionalidade em desenvolvimento",
+        description: "A análise de documentos ainda não está disponível.",
+      });
+      messageContent = messageContent || file.name; // Use filename as message if no text
     }
+
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
       content: messageContent,
       timestamp: Timestamp.now(),
-      imageUrl: photoDataUri,
+      imageUrl: isImage ? photoDataUri : undefined,
+      fileName: !isImage ? file?.name : undefined,
     };
   
     // Optimistically update UI
@@ -243,13 +255,16 @@ export default function Home() {
     if (userMessage.imageUrl) {
         messageData.imageUrl = userMessage.imageUrl;
     }
+    if (userMessage.fileName) {
+        messageData.fileName = userMessage.fileName;
+    }
     await addDocumentNonBlocking(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
       messageData
     );
   
     if (isNewConversation) {
-      const { title } = await generateConversationTitle({ message: messageContent || "Imagem" });
+      const { title } = await generateConversationTitle({ message: messageContent || "Arquivo" });
       const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
       setCurrentConversation(prev => prev ? { ...prev, title } : null);
@@ -339,18 +354,24 @@ export default function Home() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      if (file.type.startsWith('image/')) {
+      const isImage = file.type.startsWith('image/');
+      const isDocument = file.type === 'application/pdf' || file.type === 'application/msword' || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+      if (isImage) {
         setSelectedFile(file);
         const reader = new FileReader();
         reader.onloadend = () => {
           setPreviewUrl(reader.result as string);
         };
         reader.readAsDataURL(file);
+      } else if (isDocument) {
+        setSelectedFile(file);
+        setPreviewUrl(null); // No image preview for documents
       } else {
         toast({
             variant: "destructive",
             title: "Arquivo não suportado",
-            description: "Por favor, selecione um arquivo de imagem.",
+            description: "Por favor, selecione um arquivo de imagem, PDF ou Word.",
         });
       }
       // Reset file input value to allow selecting the same file again
@@ -420,6 +441,12 @@ export default function Home() {
                         />
                     </div>
                   )}
+                  {message.fileName && (
+                    <div className="flex items-center gap-2 p-2 bg-black/10 rounded-md">
+                        <FileText className="w-6 h-6 shrink-0"/>
+                        <span className="truncate text-sm">{message.fileName}</span>
+                    </div>
+                  )}
                   {message.content && <p>{message.content}</p>}
                 </div>
                 {message.role === "user" && (
@@ -487,18 +514,27 @@ export default function Home() {
                 ))}
               </div>
           )}
-          {previewUrl && (
-            <div className="mb-4 relative w-24 h-24">
-              <Image src={previewUrl} alt="Pré-visualização" layout="fill" objectFit="cover" className="rounded-lg" />
-              <Button
-                type="button"
-                size="icon"
-                variant="destructive"
-                className="absolute -top-2 -right-2 w-6 h-6 rounded-full"
-                onClick={removeSelectedFile}
-              >
-                <X className="w-4 h-4" />
-              </Button>
+          {selectedFile && (
+            <div className="mb-4 relative max-w-xs">
+                {previewUrl ? (
+                    <div className="relative w-24 h-24">
+                        <Image src={previewUrl} alt="Pré-visualização" layout="fill" objectFit="cover" className="rounded-lg" />
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md border">
+                        <FileText className="w-6 h-6 shrink-0 text-muted-foreground"/>
+                        <span className="truncate text-sm text-muted-foreground">{selectedFile.name}</span>
+                    </div>
+                )}
+                <Button
+                    type="button"
+                    size="icon"
+                    variant="destructive"
+                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full"
+                    onClick={removeSelectedFile}
+                >
+                    <X className="w-4 h-4" />
+                </Button>
             </div>
           )}
           <form onSubmit={handleSubmit} className="relative" ref={formRef}>
@@ -528,7 +564,7 @@ export default function Home() {
               ref={fileInputRef}
               onChange={handleFileChange}
               className="hidden"
-              accept="image/*"
+              accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             />
             <Button
               type="button"
@@ -547,3 +583,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

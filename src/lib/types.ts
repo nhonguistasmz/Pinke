@@ -6,4 +6,7 @@ export interface Message {
   content: string;
   timestamp: Timestamp;
   imageUrl?: string;
+  fileName?: string;
 }
+
+    
