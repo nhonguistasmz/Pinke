@@ -15,6 +15,7 @@ import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } fro
 import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
 import { generateConversationTitle } from "@/ai/flows/generate-conversation-title";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 
 export default function Home() {
@@ -146,9 +147,12 @@ export default function Home() {
   return (
     <div className="flex flex-col h-screen bg-background">
       <header className="p-4 border-b border-border flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Pinke</h1>
-          <p className="text-sm text-muted-foreground">Converse com a Pinke AI</p>
+        <div className="flex items-center gap-2">
+            <SidebarTrigger className="md:hidden" />
+            <div>
+                <h1 className="text-2xl font-bold text-foreground">Pinke</h1>
+                <p className="text-sm text-muted-foreground">Converse com a Pinke AI</p>
+            </div>
         </div>
       </header>
       <div className="flex-1 flex flex-col gap-4 p-4 overflow-hidden">
