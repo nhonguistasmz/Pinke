@@ -248,8 +248,12 @@ function UserAvatar() {
 
 function MainLayout({
   children,
+  toggleTheme,
+  theme,
 }: {
   children: React.ReactNode;
+  toggleTheme: () => void;
+  theme: 'light' | 'dark' | null;
 }) {
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -302,6 +306,18 @@ function MainLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
             <UserProfile />
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+                onClick={() => {
+                  toggleTheme();
+                  if (isMobile) setOpenMobile(false);
+                }}
+              >
+                {theme === 'dark' ? <Sun /> : <Moon />}
+                <span>Alternar Tema</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
@@ -315,40 +331,30 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
 
   useEffect(() => {
-    setTheme('dark'); 
+    // We are only using dark theme for now
+    const initialTheme = 'dark';
+    setTheme(initialTheme);
+    document.documentElement.className = initialTheme;
   }, []);
+  
 
   const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(newTheme);
-    document.documentElement.className = newTheme;
+    setTheme((prevTheme) => {
+      const newTheme = prevTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.className = newTheme;
+      return newTheme;
+    });
   };
   
-  useEffect(() => {
-    if (theme) {
-      document.documentElement.className = theme;
-    }
-  }, [theme]);
-
   if (!theme) {
     return null; // or a loading spinner
   }
 
   return (
     <SidebarProvider>
-      <MainLayout>
+      <MainLayout toggleTheme={toggleTheme} theme={theme}>
         {children}
       </MainLayout>
-      <div className="fixed bottom-4 right-4 z-50">
-        <Button
-          size="icon"
-          variant="outline"
-          onClick={toggleTheme}
-          className="rounded-full"
-        >
-          {theme === "dark" ? <Sun /> : <Moon />}
-        </Button>
-      </div>
     </SidebarProvider>
   );
 }

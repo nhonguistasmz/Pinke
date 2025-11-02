@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from "@/firebase";
 import { ConversationProvider } from "@/lib/conversation-provider";
 import { cn } from "@/lib/utils";
-import ClientLayout from "./client-layout"; // Import the new ClientLayout
+import ClientLayout from "./client-layout";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
