@@ -281,12 +281,12 @@ export default function Home() {
         </ScrollArea>
         <div className="mt-auto">
           {(!messages || messages.length === 0) && (
-             <div className="mb-4 flex flex-col sm:flex-row gap-2 justify-center">
+             <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
                 {iceBreakers.map((q) => (
                   <Button
                     key={q}
                     variant="outline"
-                    className="w-full sm:w-auto"
+                    className="flex-shrink-0"
                     onClick={() => handleIceBreakerClick(q)}
                     disabled={!user || isUserLoading}
                   >
