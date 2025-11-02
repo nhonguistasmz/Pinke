@@ -24,6 +24,9 @@ const ChatHistory = z.object({
 
 const CasualChatResponseInputSchema = z.object({
   message: z.string().describe('A mensagem do usuário para responder.'),
+  photoDataUri: z.string().optional().describe(
+    "Uma foto para acompanhar a mensagem, como um URI de dados que deve incluir um tipo MIME e usar a codificação Base64. Formato esperado: 'data:<mimetype>;base64,<encoded_data>'."
+  ),
   history: z.array(ChatHistory).optional().describe('As mensagens de bate-papo anteriores.'),
   userName: z.string().optional().describe('O nome do usuário que está interagindo.'),
   mode: z.enum(['casual', 'estudos', 'negocios']).optional().describe('O modo da conversa.'),
@@ -84,6 +87,9 @@ const casualChatResponsePrompt = ai.definePrompt({
     {{/each}}
     {{/if}}
 
+    {{#if photoDataUri}}
+    Foto: {{media url=photoDataUri}}
+    {{/if}}
     Mensagem Atual: {{{message}}}
 
     Resposta:`,
@@ -104,6 +110,7 @@ const casualChatResponseFlow = ai.defineFlow(
     
     const { output } = await casualChatResponsePrompt({
         message: input.message,
+        photoDataUri: input.photoDataUri,
         history: historyPayload,
         userName: input.userName || 'Pinke',
         isEstudos: input.mode === 'estudos',

@@ -35,6 +35,17 @@ const iceBreakers: { label: string, mode: ConversationMode }[] = [
   { label: "casual", mode: "casual" },
 ];
 
+function fileToDataUri(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve(reader.result as string);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+}
+
 export default function Home() {
   const [input, setInput] = useState("");
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
@@ -150,23 +161,24 @@ export default function Home() {
     }
   }, [currentConversation]);
 
-  const sendMessage = async (messageContent: string) => {
-    if ((!messageContent.trim() && !selectedFile) || !user) return;
-
-    setIsThinking(true);
+  const sendMessage = async (messageContent: string, file: File | null) => {
+    if ((!messageContent.trim() && !file) || !user) return;
   
-    // TODO: Handle file upload and message creation with attachment
-    if (selectedFile) {
-        // For now, just show a toast and clear the file
-        toast({
-          title: "Funcionalidade em desenvolvimento",
-          description: "O envio de arquivos será implementado em breve.",
-        });
-        setPreviewUrl(null);
-        setSelectedFile(null);
-        if (!messageContent.trim()) {
-          setIsThinking(false);
-          return;
+    setIsThinking(true);
+
+    let photoDataUri: string | undefined = undefined;
+    if (file) {
+        try {
+            photoDataUri = await fileToDataUri(file);
+        } catch (error) {
+            console.error("Error converting file to data URI:", error);
+            toast({
+                variant: "destructive",
+                title: "Erro ao processar imagem",
+                description: "Não foi possível ler o arquivo de imagem.",
+            });
+            setIsThinking(false);
+            return;
         }
     }
 
@@ -187,6 +199,7 @@ export default function Home() {
       const history = updatedMessages.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content }));
       const { response } = await casualChatResponse({
         message: messageContent,
+        photoDataUri: photoDataUri,
         history,
         userName: userProfile?.name,
         mode: conversationMode,
@@ -227,7 +240,7 @@ export default function Home() {
     );
   
     if (isNewConversation) {
-      const { title } = await generateConversationTitle({ message: messageContent });
+      const { title } = await generateConversationTitle({ message: messageContent || "Imagem" });
       const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
       setCurrentConversation(prev => prev ? { ...prev, title } : null);
@@ -243,6 +256,7 @@ export default function Home() {
   
     const { response } = await casualChatResponse({
       message: messageContent,
+      photoDataUri: photoDataUri,
       history: history.map(h => ({ role: h.role, content: h.content })),
       userName: userProfile?.name,
       mode: currentConversation?.mode || conversationMode,
@@ -268,19 +282,26 @@ export default function Home() {
     if (!input.trim() && !selectedFile || !user) return;
     
     const tempInput = input;
+    const tempFile = selectedFile;
+
     setInput("");
-    setPreviewUrl(null);
     setSelectedFile(null);
-    await sendMessage(tempInput);
+    setPreviewUrl(null);
+    
+    await sendMessage(tempInput, tempFile);
   };
 
   const handleIceBreakerClick = async (iceBreaker: {label: string, mode: ConversationMode}) => {
     setConversationMode(iceBreaker.mode);
-    await sendMessage(iceBreaker.label);
+    // Clear out input and file before sending.
+    setInput("");
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    await sendMessage(iceBreaker.label, null);
   };
 
   const handleVoiceClick = () => {
-    if (input.trim()) {
+    if (input.trim() || selectedFile) {
       formRef.current?.requestSubmit();
       return;
     }
