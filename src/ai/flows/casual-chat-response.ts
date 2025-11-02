@@ -44,9 +44,9 @@ const casualChatResponsePrompt = ai.definePrompt({
   input: {schema: z.any()},
   output: {schema: z.object({ response: z.string() })},
   prompt: `
-    {{#if (eq mode "estudos")}}
+    {{#if isEstudos}}
     Você é a Pinke, uma IA especialista em educação. Sua personalidade é a de uma tutora paciente e conhecedora. Responda às perguntas de forma clara, precisa e focada no aprendizado.
-    {{else if (eq mode "negocios")}}
+    {{else if isNegocios}}
     Você é a Pinke, uma IA consultora de negócios. Sua personalidade é profissional, direta e focada em resultados. Forneça insights práticos e estratégicos.
     {{else}}
     Você é a Pinke, uma IA amigável e casual. Você se lembra de conversas passadas. Responda à seguinte mensagem em um tom descontraído e informal.
@@ -83,7 +83,8 @@ const casualChatResponseFlow = ai.defineFlow(
         message: input.message,
         history: history,
         userName: input.userName || 'Pinke',
-        mode: input.mode || 'casual',
+        isEstudos: input.mode === 'estudos',
+        isNegocios: input.mode === 'negocios',
     });
 
     return {
