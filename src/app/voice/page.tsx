@@ -98,6 +98,7 @@ export default function VoiceChatPage() {
         }
         
         if (audioRef.current) {
+            stopRecognition();
             setStatus('speaking');
             audioRef.current.src = audioBase64;
             audioRef.current.play();
@@ -150,20 +151,25 @@ export default function VoiceChatPage() {
               if (status !== 'listening' || !isMountedRef.current) return;
 
               let interimTranscript = '';
+              let localFinalTranscript = '';
               for (let i = event.resultIndex; i < event.results.length; ++i) {
                 if (event.results[i].isFinal) {
-                  finalTranscriptRef.current += event.results[i][0].transcript.trim() + ' ';
+                  localFinalTranscript += event.results[i][0].transcript.trim() + ' ';
                 } else {
                   interimTranscript += event.results[i][0].transcript;
                 }
               }
-              setTranscript(finalTranscriptRef.current + interimTranscript);
-
-              silenceTimerRef.current = setTimeout(handleSendFinalMessage, SILENCE_TIMEOUT);
+              
+              if (localFinalTranscript){
+                finalTranscriptRef.current += localFinalTranscript;
+                handleSendFinalMessage();
+              } else {
+                 setTranscript(finalTranscriptRef.current + interimTranscript);
+                 silenceTimerRef.current = setTimeout(handleSendFinalMessage, SILENCE_TIMEOUT);
+              }
             };
 
             recognition.onerror = (event: any) => {
-                console.error('Speech recognition error:', event.error);
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
                     if (isMountedRef.current) setHasPermission(false);
                     toast({
@@ -172,6 +178,7 @@ export default function VoiceChatPage() {
                         description: 'Você precisa permitir o acesso ao microfone para usar o chat de voz.',
                     });
                 } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    // console.error('Speech recognition error:', event.error);
                     toast({
                         variant: 'destructive',
                         title: 'Erro de Reconhecimento',
@@ -223,6 +230,8 @@ export default function VoiceChatPage() {
 
     const handleAudioEnd = () => {
       if(isMountedRef.current) {
+        finalTranscriptRef.current = '';
+        setTranscript('');
         setStatus('idle');
         startRecognition();
       }
@@ -241,6 +250,8 @@ export default function VoiceChatPage() {
           audioRef.current.pause();
           audioRef.current.currentTime = 0;
           // Manually trigger what 'ended' would do
+          finalTranscriptRef.current = '';
+          setTranscript('');
           setStatus('idle');
           startRecognition();
       }
@@ -250,7 +261,7 @@ export default function VoiceChatPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-background p-4 relative">
+    <div className="flex flex-col h-screen bg-background p-4 relative text-foreground">
       <header className="absolute top-4 left-4 right-4 z-10 flex justify-between">
         <Button variant="ghost" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="text-foreground/80" />
@@ -277,7 +288,7 @@ export default function VoiceChatPage() {
             </Avatar>
         </div>
 
-        <div className="h-20 text-2xl font-medium px-4 text-foreground">
+        <div className="h-20 text-2xl font-medium px-4">
             {status === 'thinking' && <p className="text-purple-500 dark:text-purple-400">Pensando...</p>}
             {status === 'listening' && (
                 <p className="text-muted-foreground">{transcript || 'Ouvindo...'}</p>
