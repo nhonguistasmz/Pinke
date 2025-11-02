@@ -37,7 +37,7 @@ const generateImageFlow = ai.defineFlow(
   },
   async ({ prompt, photoDataUri }) => {
     const { media } = await ai.generate({
-      model: googleAI.model('gemini-pro-vision'),
+      model: googleAI.model('gemini-2.5-flash-image-preview'),
       prompt: [
         {text: prompt},
         {media: {url: photoDataUri}}
