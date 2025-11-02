@@ -51,7 +51,7 @@ export default function Home() {
     const interval = setInterval(() => {
       const hue = Math.floor(Math.random() * 360);
       const saturation = 100;
-      const lightness = 60; // Adjusted for more vibrant color
+      const lightness = 40; // Adjusted for more vibrant color
       setTitleGlowColor(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
     }, 1000); // 1Hz
 
@@ -154,7 +154,7 @@ export default function Home() {
     setInput(e.target.value);
     const hue = Math.floor(Math.random() * 360);
     const saturation = 100;
-    const lightness = 70;
+    const lightness = 40;
     setGlowColor(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
   }
 
