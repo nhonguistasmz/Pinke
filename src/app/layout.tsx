@@ -271,32 +271,83 @@ function MainLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { user } = useUser();
-  const firestore = useFirestore();
   const router = useRouter();
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const { isMobile, setOpenMobile } = useSidebar();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
 
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
 
-  const handleVoiceClick = () => {
+  const { data: userData } = useDoc<UserData>(userDocRef);
+  
+  const handleLogoClick = () => {
+    router.push('/');
+    if (isMobile) {
+        setOpenMobile(false);
+    }
+  };
+  
+    const handleVoiceClick = () => {
     router.push('/voice');
     if (isMobile) {
       setOpenMobile(false);
     }
   };
 
-  const userDocRef = useMemoFirebase(() => {
-    if (!user || user.isAnonymous) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [user, firestore]);
+  return (
+    <>
+        <Sidebar>
+          <SidebarHeader>
+            <Link href="/" onClick={handleLogoClick} className="p-2 flex items-center gap-2 text-foreground hover:no-underline">
+                <UserAvatar />
+                <div className="flex flex-col">
+                  <span className="text-lg font-semibold tracking-tight">
+                    {userData?.name || 'Pinke'}
+                  </span>
+                </div>
+            </Link>
+          </SidebarHeader>
+          <SidebarContent>
+            <ConversationsList />
+          </SidebarContent>
+          <SidebarFooter className="flex-col !items-stretch">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                    tooltip="Conversa por Voz"
+                    onClick={handleVoiceClick}
+                >
+                    <Mic />
+                    <span>Voz</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <UserProfile />
+            </SidebarMenu>
+          </SidebarFooter>
+        </Sidebar>
+        <SidebarInset>{children}</SidebarInset>
+      <Toaster />
+    </>
+  );
+}
 
-  const { data: userData } = useDoc<UserData>(userDocRef);
 
-  useEffect(() => {
-    if (userData?.theme) {
-      setTheme(userData.theme);
-    }
-  }, [userData?.theme]);
+function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
+  // NOTE: This is not a real user object, just a placeholder.
+  // The actual user object is fetched from Firebase in the MainLayout component.
+  // We need to pass a placeholder here because the useUser hook is not available yet.
+  const user = { uid: '', isAnonymous: true }; 
+  const firestore = null;
+  const userDocRef = null;
 
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
@@ -305,17 +356,10 @@ function MainLayout({
       setDocumentNonBlocking(userDocRef, { theme: newTheme }, { merge: true });
     }
   };
-  
-  const handleLogoClick = () => {
-    router.push('/');
-    if (isMobile) {
-        setOpenMobile(false);
-    }
-  };
 
   return (
     <html lang="pt" className={theme} suppressHydrationWarning>
-      <head>
+       <head>
         <title>Pinke AI</title>
         <meta name="description" content="Uma assistente de IA amigável e casual." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -330,68 +374,27 @@ function MainLayout({
         />
       </head>
       <body className="font-body antialiased">
-          <Sidebar>
-            <SidebarHeader>
-              <Link href="/" onClick={handleLogoClick} className="p-2 flex items-center gap-2 text-foreground hover:no-underline">
-                  <UserAvatar />
-                  <div className="flex flex-col">
-                    <span className="text-lg font-semibold tracking-tight">
-                      {userData?.name || 'Pinke'}
-                    </span>
-                  </div>
-              </Link>
-            </SidebarHeader>
-            <SidebarContent>
-              <ConversationsList />
-            </SidebarContent>
-            <SidebarFooter className="flex-col !items-stretch">
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                      tooltip="Conversa por Voz"
-                      onClick={handleVoiceClick}
-                  >
-                      <Mic />
-                      <span>Voz</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip="Alternar Tema"
+        <FirebaseClientProvider>
+          <ConversationProvider>
+            <SidebarProvider>
+              <MainLayout>
+                {children}
+              </MainLayout>
+              <div className="fixed bottom-4 right-4 z-50">
+                  <Button
+                    size="icon"
+                    variant="outline"
                     onClick={toggleTheme}
+                    className="rounded-full"
                   >
                     {theme === "dark" ? <Sun /> : <Moon />}
-                    <span>{theme === "dark" ? "Modo Claro" : "Modo Escuro"}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <UserProfile />
-              </SidebarMenu>
-            </SidebarFooter>
-          </Sidebar>
-          <SidebarInset>{children}</SidebarInset>
-        <Toaster />
+                  </Button>
+              </div>
+            </SidebarProvider>
+          </ConversationProvider>
+        </FirebaseClientProvider>
       </body>
     </html>
-  );
-}
-
-
-function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-
-  return (
-    <FirebaseClientProvider>
-      <ConversationProvider>
-        <SidebarProvider>
-          <MainLayout>
-            {children}
-          </MainLayout>
-        </SidebarProvider>
-      </ConversationProvider>
-    </FirebaseClientProvider>
   );
 }
 
