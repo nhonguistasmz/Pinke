@@ -1,16 +1,16 @@
+
 "use client";
 
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, Mic, Paperclip } from "lucide-react";
+import { Sparkles, Send, Mic, Paperclip, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
 import { useAuth, useCollection, useMemoFirebase, useDoc } from "@/firebase";
 import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } from "firebase/firestore";
 import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
@@ -18,7 +18,7 @@ import { generateConversationTitle } from "@/ai/flows/generate-conversation-titl
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { textToSpeech } from "@/ai/flows/text-to-speech";
+import Image from "next/image";
 
 interface UserProfileData {
   name: string;
@@ -38,6 +38,8 @@ export default function Home() {
   const [glowColor, setGlowColor] = useState('hsl(310, 100%, 70%)');
   const [titleGlowColor, setTitleGlowColor] = useState('hsl(310, 100%, 40%)');
   const [isRecording, setIsRecording] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -143,8 +145,20 @@ export default function Home() {
   }, [currentConversation]);
 
   const sendMessage = async (messageContent: string) => {
-    if (!messageContent.trim() || !user) return;
+    if ((!messageContent.trim() && !selectedFile) || !user) return;
   
+    // TODO: Handle file upload and message creation with attachment
+    if (selectedFile) {
+        // For now, just show a toast and clear the file
+        toast({
+          title: "Funcionalidade em desenvolvimento",
+          description: "O envio de arquivos será implementado em breve.",
+        });
+        setPreviewUrl(null);
+        setSelectedFile(null);
+        if (!messageContent.trim()) return; // Don't send empty message if only file was there
+    }
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
@@ -232,10 +246,12 @@ export default function Home() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!input.trim() || !user) return;
+    if (!input.trim() && !selectedFile || !user) return;
     
     const tempInput = input;
     setInput("");
+    setPreviewUrl(null);
+    setSelectedFile(null);
     await sendMessage(tempInput);
   };
 
@@ -275,11 +291,30 @@ export default function Home() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // TODO: Implement file upload and processing logic
-      toast({
-        title: "Arquivo selecionado",
-        description: `Nome do arquivo: ${file.name}`,
-      });
+      if (file.type.startsWith('image/')) {
+        setSelectedFile(file);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPreviewUrl(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        toast({
+            variant: "destructive",
+            title: "Arquivo não suportado",
+            description: "Por favor, selecione um arquivo de imagem.",
+        });
+      }
+      // Reset file input value to allow selecting the same file again
+      event.target.value = '';
+    }
+  };
+
+  const removeSelectedFile = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) {
+        fileInputRef.current.value = '';
     }
   };
 
@@ -378,6 +413,20 @@ export default function Home() {
                 ))}
               </div>
           )}
+          {previewUrl && (
+            <div className="mb-4 relative w-24 h-24">
+              <Image src={previewUrl} alt="Pré-visualização" layout="fill" objectFit="cover" className="rounded-lg" />
+              <Button
+                type="button"
+                size="icon"
+                variant="destructive"
+                className="absolute -top-2 -right-2 w-6 h-6 rounded-full"
+                onClick={removeSelectedFile}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="relative" ref={formRef}>
             <Button
                 type="button"
@@ -405,6 +454,7 @@ export default function Home() {
               ref={fileInputRef}
               onChange={handleFileChange}
               className="hidden"
+              accept="image/*"
             />
             <Button
               type="button"
@@ -416,7 +466,7 @@ export default function Home() {
               onClick={handleVoiceClick}
               disabled={!user || isUserLoading}
             >
-              {input.trim() ? <Send className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+              {(input.trim() || selectedFile) ? <Send className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </Button>
           </form>
         </div>
