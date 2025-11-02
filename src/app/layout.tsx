@@ -16,7 +16,7 @@ import {
   SidebarFooter,
   SidebarContent,
 } from "@/components/ui/sidebar";
-import { Home, Search, History, Settings, Sparkles, UserCircle, Sun, Moon } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 // Metadata is not supported in client components, so we comment it out.
@@ -78,15 +78,15 @@ function RootLayout({
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Search">
-                    <Search />
-                    <span>Search</span>
+                  <SidebarMenuButton tooltip="New Chat">
+                    <PlusSquare />
+                    <span>New Chat</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="History">
-                    <History />
-                    <span>History</span>
+                  <SidebarMenuButton tooltip="Export Chat">
+                    <Download />
+                    <span>Export</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
