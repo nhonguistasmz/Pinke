@@ -43,11 +43,10 @@ export default function VoiceChatPage() {
         finalTranscriptRef.current = '';
         setTranscript('');
         recognitionRef.current.start();
-        setStatus('listening');
+        // onstart will set status to 'listening'
       } catch (e) {
         console.warn("Could not start recognition, it might already be active.", e);
-        // If it fails to start, reset to idle to allow user to try again.
-        setStatus('idle');
+        if (isMountedRef.current) setStatus('idle');
       }
     }
   };
@@ -55,28 +54,25 @@ export default function VoiceChatPage() {
   const stopRecognition = () => {
     if (recognitionRef.current && status === 'listening') {
       recognitionRef.current.stop();
-      // onend will handle status change
+      // onend will handle status change to 'idle'
     }
   };
   
   const sendMessage = async (text: string) => {
     if (!text.trim()) {
-        startRecognition(); // if there is no message, just start listening again
+        if (isMountedRef.current) startRecognition();
         return;
     }
 
-    setStatus('thinking');
+    if (isMountedRef.current) setStatus('thinking');
     
     const newUserMessage: Message = { role: 'user', text };
-    // Use functional update to ensure we have the latest history
+    
     setHistory(prev => [...prev, newUserMessage]);
-
-    // Clear transcripts immediately
     setTranscript('');
     finalTranscriptRef.current = '';
 
     try {
-        // Create a fresh history copy for the AI call
         const currentHistory = [...history, newUserMessage];
         const aiHistory = currentHistory.map(h => ({ role: h.role, content: h.text }));
         
@@ -86,10 +82,11 @@ export default function VoiceChatPage() {
             userName: user?.displayName || undefined,
         });
         
+        if (!isMountedRef.current) return;
         const newAssistantMessage: Message = { role: 'assistant', text: aiText };
         setHistory(prev => [...prev, newAssistantMessage]);
         
-        if (isMuted || !isMountedRef.current) {
+        if (isMuted) {
             startRecognition();
             return;
         }
@@ -97,6 +94,7 @@ export default function VoiceChatPage() {
         const { audio: audioBase64 } = await textToSpeech({ text: aiText });
         
         if (audioRef.current && isMountedRef.current) {
+            stopRecognition(); // Stop listening while Pinke is about to speak.
             setStatus('speaking');
             audioRef.current.src = audioBase64;
             audioRef.current.play();
@@ -110,7 +108,7 @@ export default function VoiceChatPage() {
         description: 'Não foi possível processar a resposta.',
       });
       if (isMountedRef.current) {
-        startRecognition(); // Go back to listening on error
+        startRecognition();
       }
     }
   };
@@ -131,7 +129,7 @@ export default function VoiceChatPage() {
                 title: 'Não suportado',
                 description: 'O reconhecimento de voz não é suportado neste navegador.',
               });
-              setHasPermission(false);
+              if (isMountedRef.current) setHasPermission(false);
               return;
             }
 
@@ -147,11 +145,15 @@ export default function VoiceChatPage() {
 
             recognition.onresult = (event: any) => {
               if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+              if (status !== 'listening') return;
               
               let interimTranscript = '';
               for (let i = event.resultIndex; i < event.results.length; ++i) {
                 if (event.results[i].isFinal) {
-                  finalTranscriptRef.current += event.results[i][0].transcript.trim() + ' ';
+                    const finalChunk = event.results[i][0].transcript.trim();
+                    if(finalChunk) {
+                        finalTranscriptRef.current += finalChunk + ' ';
+                    }
                 } else {
                   interimTranscript += event.results[i][0].transcript;
                 }
@@ -162,7 +164,6 @@ export default function VoiceChatPage() {
               
               silenceTimerRef.current = setTimeout(() => {
                   stopRecognition();
-                  // Check final transcript before sending
                   const finalMessage = finalTranscriptRef.current.trim();
                   if(finalMessage) {
                     sendMessage(finalMessage);
@@ -173,7 +174,7 @@ export default function VoiceChatPage() {
             recognition.onerror = (event: any) => {
                 console.error('Speech recognition error:', event.error);
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-                    setHasPermission(false);
+                    if (isMountedRef.current) setHasPermission(false);
                     toast({
                         variant: 'destructive',
                         title: 'Permissão negada',
@@ -185,7 +186,6 @@ export default function VoiceChatPage() {
 
             recognition.onend = () => {
               if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-              // Only go to idle if not thinking or speaking
               if (isMountedRef.current) {
                 setStatus(prevStatus => (prevStatus === 'listening' ? 'idle' : prevStatus));
               }
@@ -208,6 +208,10 @@ export default function VoiceChatPage() {
     return () => {
       isMountedRef.current = false;
       if (recognitionRef.current) {
+        recognitionRef.current.onstart = null;
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onend = null;
         recognitionRef.current.stop();
         recognitionRef.current = null;
       }
@@ -229,6 +233,9 @@ export default function VoiceChatPage() {
 
     const handleAudioEnd = () => {
       if(isMountedRef.current) {
+        setStatus('idle');
+        setTranscript('');
+        finalTranscriptRef.current = '';
         startRecognition();
       }
     };
@@ -245,7 +252,6 @@ export default function VoiceChatPage() {
     if (!isMuted && audioRef.current) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
-        // if we were speaking, go back to listening
         if (status === 'speaking') {
             startRecognition();
         }
@@ -302,8 +308,8 @@ export default function VoiceChatPage() {
         <Button 
             size="icon" 
             className={cn("w-20 h-20 rounded-full transition-colors", {
-                'bg-blue-500 hover:bg-blue-600 text-white': status === 'listening',
-                'bg-red-500 hover:bg-red-600 text-white': status === 'thinking' || status === 'speaking',
+                'bg-blue-500 hover:bg-blue-600 text-white dark:bg-blue-500 dark:hover:bg-blue-600': status === 'listening',
+                'bg-red-500 hover:bg-red-600 text-white dark:bg-red-500 dark:hover:bg-red-600': status === 'thinking' || status === 'speaking',
                 'bg-primary hover:bg-primary/90 text-primary-foreground': status === 'idle',
             })}
             onClick={() => {
