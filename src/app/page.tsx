@@ -109,7 +109,7 @@ export default function Home() {
               placeholder="Digite sua mensagem..."
               className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 transition-shadow duration-300"
               style={{
-                boxShadow: `0 0 15px ${glowColor}80`,
+                boxShadow: `0 0 15px ${glowColor}`,
               }}
             />
             <Button
@@ -117,7 +117,7 @@ export default function Home() {
               size="icon"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 transition-all duration-300"
               style={{
-                boxShadow: `0 0 15px ${glowColor}B3`,
+                boxShadow: `0 0 15px ${glowColor}`,
               }}
               disabled={!input.trim()}
             >
