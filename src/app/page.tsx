@@ -112,6 +112,7 @@ export default function Home() {
       const { response } = await casualChatResponse({
         message: messageContent,
         history,
+        userName: userProfile?.name,
       });
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -162,6 +163,7 @@ export default function Home() {
     const { response } = await casualChatResponse({
       message: messageContent,
       history: history.map(h => ({ role: h.role, content: h.content })),
+      userName: userProfile?.name,
     });
   
     const assistantMessage: Omit<Message, "id"> = {

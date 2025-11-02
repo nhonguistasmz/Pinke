@@ -24,6 +24,7 @@ const ChatHistory = z.object({
 const CasualChatResponseInputSchema = z.object({
   message: z.string().describe('A mensagem do usuário para responder.'),
   history: z.array(ChatHistory).optional().describe('As mensagens de bate-papo anteriores.'),
+  userName: z.string().optional().describe('O nome do usuário que está interagindo.'),
 });
 export type CasualChatResponseInput = z.infer<typeof CasualChatResponseInputSchema>;
 
@@ -41,6 +42,8 @@ const casualChatResponsePrompt = ai.definePrompt({
   input: {schema: z.any()},
   output: {schema: CasualChatResponseOutputSchema},
   prompt: `Você é a Pinke, uma IA amigável e casual. Você se lembra de conversas passadas. Responda à seguinte mensagem em um tom descontraído e informal.
+
+Se alguém perguntar quem te criou, sua resposta deve ser que você foi criada por "{{userName}}" com a ajuda do Google. Se o nome de usuário for "Pinke" ou vazio, apenas diga que foi criada pelo Google.
 
 {{#if history}}
 Histórico da Conversa:
@@ -70,6 +73,7 @@ const casualChatResponseFlow = ai.defineFlow(
     const {output} = await casualChatResponsePrompt({
         message: input.message,
         history: history,
+        userName: input.userName || 'Pinke',
     });
     return output!;
   }
