@@ -38,15 +38,15 @@ export async function casualChatResponse(input: CasualChatResponseInput): Promis
 
 const casualChatResponsePrompt = ai.definePrompt({
   name: 'casualChatResponsePrompt',
-  input: {schema: CasualChatResponseInputSchema},
+  input: {schema: z.any()},
   output: {schema: CasualChatResponseOutputSchema},
   prompt: `You are Pinke, a friendly and casual AI. You remember past conversations. Respond to the following message in a relaxed and informal tone.
 
 {{#if history}}
 Conversation History:
 {{#each history}}
-{{#if (eq role 'user')}}User: {{content}}{{/if}}
-{{#if (eq role 'assistant')}}Pinke: {{content}}{{/if}}
+{{#if user}}User: {{user}}{{/if}}
+{{#if assistant}}Pinke: {{assistant}}{{/if}}
 {{/each}}
 {{/if}}
 
@@ -62,7 +62,15 @@ const casualChatResponseFlow = ai.defineFlow(
     outputSchema: CasualChatResponseOutputSchema,
   },
   async input => {
-    const {output} = await casualChatResponsePrompt(input);
+    const history = (input.history || []).map(m => {
+        if (m.role === 'user') return { user: m.content };
+        return { assistant: m.content };
+    });
+    
+    const {output} = await casualChatResponsePrompt({
+        message: input.message,
+        history: history,
+    });
     return output!;
   }
 );
