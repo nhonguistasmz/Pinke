@@ -19,7 +19,7 @@ import {
   SidebarSeparator,
   SidebarMenuAction,
 } from "@/components/ui/sidebar";
-import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic, Volume2, VolumeX } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { ConversationProvider, useConversations } from "@/lib/conversation-provider";

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Mic, Sparkles } from 'lucide-react';
+import { ArrowLeft, Mic, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,7 @@ export default function VoiceChatPage() {
   const [status, setStatus] = useState<'idle' | 'listening' | 'thinking' | 'speaking'>('idle');
   const [transcript, setTranscript] = useState('');
   const [hasPermission, setHasPermission] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
 
   const router = useRouter();
   const { toast } = useToast();
@@ -86,6 +87,11 @@ export default function VoiceChatPage() {
         const newAssistantMessage: Message = { role: 'assistant', text: aiText };
         setHistory(prev => [...prev, newAssistantMessage]);
         
+        if (isMuted) {
+            startRecognition();
+            return;
+        }
+
         const { audio: audioBase64 } = await textToSpeech({ text: aiText });
         
         if (audioRef.current) {
@@ -209,11 +215,29 @@ export default function VoiceChatPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const toggleMute = () => {
+    setIsMuted(!isMuted);
+    if (!isMuted && audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        // if we were speaking, go back to listening
+        if (status === 'speaking') {
+            startRecognition();
+        }
+    }
+    toast({
+        title: isMuted ? 'Som ativado' : 'Som silenciado',
+    });
+  };
+
   return (
     <div className="flex flex-col h-screen bg-background text-white p-4 relative">
-      <header className="absolute top-4 left-4 z-10">
+      <header className="absolute top-4 left-4 right-4 z-10 flex justify-between">
         <Button variant="ghost" size="icon" onClick={() => router.back()}>
           <ArrowLeft />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={toggleMute}>
+          {isMuted ? <VolumeX /> : <Volume2 />}
         </Button>
       </header>
 
