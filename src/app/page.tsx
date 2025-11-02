@@ -400,12 +400,12 @@ export default function Home() {
       </div>
       <div className="p-4 pt-0">
           {(!messages || messages.length === 0) && (
-             <div className="mb-4 flex flex-col md:flex-row gap-2 md:overflow-x-auto pb-2">
+             <div className="mb-4 flex flex-row gap-2 overflow-x-auto pb-2">
                 {iceBreakers.map((q) => (
                   <Button
                     key={q}
                     variant="outline"
-                    className="md:flex-shrink-0"
+                    className="flex-shrink-0"
                     onClick={() => handleIceBreakerClick(q)}
                     disabled={!user || isUserLoading}
                   >
