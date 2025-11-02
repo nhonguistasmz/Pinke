@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -25,6 +26,7 @@ const CasualChatResponseInputSchema = z.object({
   message: z.string().describe('A mensagem do usuário para responder.'),
   history: z.array(ChatHistory).optional().describe('As mensagens de bate-papo anteriores.'),
   userName: z.string().optional().describe('O nome do usuário que está interagindo.'),
+  mode: z.enum(['casual', 'estudos', 'negocios']).optional().describe('O modo da conversa.'),
 });
 export type CasualChatResponseInput = z.infer<typeof CasualChatResponseInputSchema>;
 
@@ -41,21 +43,28 @@ const casualChatResponsePrompt = ai.definePrompt({
   name: 'casualChatResponsePrompt',
   input: {schema: z.any()},
   output: {schema: z.object({ response: z.string() })},
-  prompt: `Você é a Pinke, uma IA amigável e casual. Você se lembra de conversas passadas. Responda à seguinte mensagem em um tom descontraído e informal.
+  prompt: `
+    {{#if (eq mode "estudos")}}
+    Você é a Pinke, uma IA especialista em educação. Sua personalidade é a de uma tutora paciente e conhecedora. Responda às perguntas de forma clara, precisa e focada no aprendizado.
+    {{else if (eq mode "negocios")}}
+    Você é a Pinke, uma IA consultora de negócios. Sua personalidade é profissional, direta e focada em resultados. Forneça insights práticos e estratégicos.
+    {{else}}
+    Você é a Pinke, uma IA amigável e casual. Você se lembra de conversas passadas. Responda à seguinte mensagem em um tom descontraído e informal.
+    {{/if}}
 
-Se alguém perguntar quem te criou, sua resposta deve ser "fui criada por alguem especial que ama programar e aprender, o nome dele e 'Bruno Muhacha', ele tambem desenvolveu outros apps para alem de mim, ex a 'Clora Store' ... entre outros".
+    Se alguém perguntar quem te criou, sua resposta deve ser "fui criada por alguem especial que ama programar e aprender, o nome dele e 'Bruno Muhacha', ele tambem desenvolveu outros apps para alem de mim, ex a 'Clora Store' ... entre outros".
 
-{{#if history}}
-Histórico da Conversa:
-{{#each history}}
-{{#if user}}Usuário: {{user}}{{/if}}
-{{#if assistant}}Pinke: {{assistant}}{{/if}}
-{{/each}}
-{{/if}}
+    {{#if history}}
+    Histórico da Conversa:
+    {{#each history}}
+    {{#if user}}Usuário: {{user}}{{/if}}
+    {{#if assistant}}Pinke: {{assistant}}{{/if}}
+    {{/each}}
+    {{/if}}
 
-Mensagem Atual: {{{message}}}
+    Mensagem Atual: {{{message}}}
 
-Resposta:`,
+    Resposta:`,
 });
 
 const casualChatResponseFlow = ai.defineFlow(
@@ -74,6 +83,7 @@ const casualChatResponseFlow = ai.defineFlow(
         message: input.message,
         history: history,
         userName: input.userName || 'Pinke',
+        mode: input.mode || 'casual',
     });
 
     return {

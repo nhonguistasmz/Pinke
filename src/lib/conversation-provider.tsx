@@ -7,11 +7,14 @@ import { Timestamp, collection, query, orderBy } from "firebase/firestore";
 import { useCollection, useMemoFirebase } from "@/firebase";
 import { useUser, useFirestore } from "@/firebase/provider";
 
+type ConversationMode = 'casual' | 'estudos' | 'negocios';
+
 interface Conversation {
   id: string;
   userId: string;
   startTime: Timestamp;
   title?: string;
+  mode?: ConversationMode;
 }
 
 interface ConversationContextType {

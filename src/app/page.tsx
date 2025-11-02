@@ -27,10 +27,12 @@ interface UserProfileData {
   photoURL?: string;
 }
 
-const iceBreakers = [
-  "estudos",
-  "negocios",
-  "casual",
+type ConversationMode = 'casual' | 'estudos' | 'negocios';
+
+const iceBreakers: { label: string, mode: ConversationMode }[] = [
+  { label: "estudos", mode: "estudos" },
+  { label: "negocios", mode: "negocios" },
+  { label: "casual", mode: "casual" },
 ];
 
 export default function Home() {
@@ -41,6 +43,7 @@ export default function Home() {
   const [isRecording, setIsRecording] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [conversationMode, setConversationMode] = useState<ConversationMode>('casual');
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -142,6 +145,7 @@ export default function Home() {
   useEffect(() => {
     if (!currentConversation) {
       setLocalMessages([]);
+      setConversationMode('casual'); // Reset mode for new conversations
     }
   }, [currentConversation]);
 
@@ -179,6 +183,7 @@ export default function Home() {
         message: messageContent,
         history,
         userName: userProfile?.name,
+        mode: conversationMode,
       });
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -197,10 +202,10 @@ export default function Home() {
     if (isNewConversation) {
       const newConversationRef = await addDocumentNonBlocking(
         collection(firestore, "users", user.uid, "conversations"),
-        { startTime: Timestamp.now(), userId: user.uid }
+        { startTime: Timestamp.now(), userId: user.uid, mode: conversationMode }
       );
       conversationId = newConversationRef.id;
-      setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid });
+      setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid, mode: conversationMode });
     }
   
     if (!conversationId) return;
@@ -230,6 +235,7 @@ export default function Home() {
       message: messageContent,
       history: history.map(h => ({ role: h.role, content: h.content })),
       userName: userProfile?.name,
+      mode: currentConversation?.mode || conversationMode,
     });
   
     const assistantMessage: Omit<Message, "id"> = {
@@ -256,10 +262,9 @@ export default function Home() {
     await sendMessage(tempInput);
   };
 
-  const handleIceBreakerClick = async (iceBreaker: string) => {
-    setInput(iceBreaker); // Optional: show the text in the input briefly
-    await sendMessage(iceBreaker);
-    setInput(""); // Clear input after sending
+  const handleIceBreakerClick = async (iceBreaker: {label: string, mode: ConversationMode}) => {
+    setConversationMode(iceBreaker.mode);
+    await sendMessage(iceBreaker.label);
   };
 
   const handleVoiceClick = () => {
@@ -392,7 +397,7 @@ export default function Home() {
                   <Sparkles className="w-12 h-12 text-primary" />
                 </div>
                 <h2 className="text-2xl font-bold">Olá! Eu sou a Pinke.</h2>
-                <p className="text-muted-foreground">Inicie uma nova conversa ou selecione uma na barra lateral.</p>
+                <p className="text-muted-foreground">Selecione um modo ou inicie uma nova conversa.</p>
               </div>
             )}
           </div>
@@ -403,13 +408,13 @@ export default function Home() {
              <div className="mb-4 flex flex-row gap-2 overflow-x-auto pb-2">
                 {iceBreakers.map((q) => (
                   <Button
-                    key={q}
+                    key={q.mode}
                     variant="outline"
                     className="flex-shrink-0"
                     onClick={() => handleIceBreakerClick(q)}
                     disabled={!user || isUserLoading}
                   >
-                    {q}
+                    {q.label}
                   </Button>
                 ))}
               </div>
