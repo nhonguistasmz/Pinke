@@ -168,6 +168,8 @@ export default function Home() {
 
     let photoDataUri: string | undefined = undefined;
     let isImage = file?.type.startsWith('image/');
+    let fileName = file && !isImage ? file.name : undefined;
+    let finalMessageContent = messageContent;
 
     if (file && isImage) {
         try {
@@ -183,23 +185,21 @@ export default function Home() {
             return;
         }
     } else if (file && !isImage) {
-      // For now, just show a message that this is not implemented
-       toast({
-        variant: "default",
-        title: "Funcionalidade em desenvolvimento",
-        description: "A análise de documentos ainda não está disponível.",
-      });
-      messageContent = messageContent || file.name; // Use filename as message if no text
+      // If there is no text content, use the filename as the content.
+      // This gives the AI context about the file.
+      if (!finalMessageContent.trim()) {
+        finalMessageContent = `Analise este arquivo: ${file.name}`;
+      }
     }
 
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
-      content: messageContent,
+      content: finalMessageContent,
       timestamp: Timestamp.now(),
       imageUrl: isImage ? photoDataUri : undefined,
-      fileName: !isImage ? file?.name : undefined,
+      fileName: fileName,
     };
   
     // Optimistically update UI
@@ -211,7 +211,7 @@ export default function Home() {
     if (user.isAnonymous) {
       const history = updatedMessages.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content }));
       const { response } = await casualChatResponse({
-        message: messageContent,
+        message: finalMessageContent,
         photoDataUri: photoDataUri,
         history,
         userName: userProfile?.name,
@@ -264,7 +264,7 @@ export default function Home() {
     );
   
     if (isNewConversation) {
-      const { title } = await generateConversationTitle({ message: messageContent || "Arquivo" });
+      const { title } = await generateConversationTitle({ message: finalMessageContent || "Arquivo" });
       const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
       setCurrentConversation(prev => prev ? { ...prev, title } : null);
@@ -279,7 +279,7 @@ export default function Home() {
     const history = historySnapshot.docs.map(doc => doc.data() as Omit<Message, 'id'>);
   
     const { response } = await casualChatResponse({
-      message: messageContent,
+      message: finalMessageContent,
       photoDataUri: photoDataUri,
       history: history.map(h => ({ role: h.role, content: h.content })),
       userName: userProfile?.name,
@@ -355,7 +355,7 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (file) {
       const isImage = file.type.startsWith('image/');
-      const isDocument = file.type === 'application/pdf' || file.type === 'application/msword' || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      const isDocument = file.type === 'application/pdf' || file.type.includes('word');
 
       if (isImage) {
         setSelectedFile(file);
@@ -583,3 +583,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

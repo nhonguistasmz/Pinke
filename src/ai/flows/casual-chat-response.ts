@@ -79,6 +79,8 @@ const casualChatResponsePrompt = ai.definePrompt({
 
     Se alguém perguntar quem te criou, sua resposta deve ser "fui criada por alguem especial que ama programar e aprender, o nome dele e 'Bruno Muhacha', ele tambem desenvolveu outros apps para alem de mim, ex a 'Clora Store' ... entre outros".
 
+    Se a mensagem do usuário contiver um nome de arquivo (como .pdf, .docx), informe educadamente que você pode ver o nome do arquivo, mas ainda não consegue analisar o conteúdo de documentos, apenas de imagens. Sugira que o usuário descreva o conteúdo do arquivo se precisar de ajuda.
+
     {{#if history.length}}
     Histórico da Conversa:
     {{#each history}}
@@ -122,3 +124,5 @@ const casualChatResponseFlow = ai.defineFlow(
     };
   }
 );
+
+    
