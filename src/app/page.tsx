@@ -19,6 +19,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 
 interface UserProfileData {
   name: string;
@@ -27,9 +28,9 @@ interface UserProfileData {
 }
 
 const iceBreakers = [
-  "Qual é a sua cor favorita?",
-  "Conte-me um fato divertido.",
-  "O que você faz para se divertir?",
+  "estudos",
+  "negocios",
+  "casual",
 ];
 
 export default function Home() {
@@ -473,3 +474,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
