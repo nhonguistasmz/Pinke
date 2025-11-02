@@ -17,16 +17,27 @@ import {
   SidebarFooter,
   SidebarContent,
   SidebarSeparator,
+  SidebarMenuAction,
 } from "@/components/ui/sidebar";
-import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking } from "@/firebase";
+import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { ConversationProvider, useConversations } from "@/lib/conversation-provider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useUser, useFirestore } from "@/firebase/provider";
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
-import { doc } from 'firebase/firestore';
+import { doc, collection, getDocs, writeBatch, deleteDoc } from 'firebase/firestore';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 
 // Metadata is not supported in client components, so we comment it out.
@@ -38,6 +49,42 @@ import { doc } from 'firebase/firestore';
 function ConversationsList() {
   const { conversations, setCurrentConversation, currentConversation, startNewConversation } = useConversations();
   const { user } = useUser();
+  const firestore = useFirestore();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
+
+  const handleDeleteConversation = async () => {
+    if (!conversationToDelete || !user) return;
+
+    setIsDeleting(true);
+    try {
+      // 1. Delete all messages in the conversation's subcollection
+      const messagesRef = collection(firestore, 'users', user.uid, 'conversations', conversationToDelete, 'messages');
+      const messagesSnapshot = await getDocs(messagesRef);
+      const batch = writeBatch(firestore);
+      messagesSnapshot.forEach(doc => {
+        batch.delete(doc.ref);
+      });
+      await batch.commit();
+
+      // 2. Delete the conversation document itself
+      const conversationRef = doc(firestore, 'users', user.uid, 'conversations', conversationToDelete);
+      await deleteDoc(conversationRef);
+
+
+      // 3. Reset UI if the current conversation was deleted
+      if (currentConversation?.id === conversationToDelete) {
+        startNewConversation();
+      }
+    } catch (error) {
+      console.error("Error deleting conversation: ", error);
+      // Optionally show a toast notification for the error
+    } finally {
+      setIsDeleting(false);
+      setConversationToDelete(null);
+    }
+  };
+
 
   if (user?.isAnonymous) {
     return (
@@ -74,10 +121,37 @@ function ConversationsList() {
                   {conv.title || `Chat - ${new Date(conv.startTime.toDate()).toLocaleTimeString()}`}
                 </span>
               </SidebarMenuButton>
+              <SidebarMenuAction
+                showOnHover
+                tooltip={{ children: "Apagar conversa" }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConversationToDelete(conv.id);
+                }}
+              >
+                <Trash2 />
+              </SidebarMenuAction>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
       </ScrollArea>
+       <AlertDialog open={!!conversationToDelete} onOpenChange={(open) => !open && setConversationToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. Isso excluirá permanentemente sua
+              conversa e removerá seus dados de nossos servidores.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setConversationToDelete(null)} disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConversation} disabled={isDeleting}>
+              {isDeleting ? 'Excluindo...' : 'Continuar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
