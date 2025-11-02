@@ -16,8 +16,14 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const ChatHistory = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string(),
+});
+
 const CasualChatResponseInputSchema = z.object({
   message: z.string().describe('The user message to respond to.'),
+  history: z.array(ChatHistory).optional().describe('The previous chat messages.'),
 });
 export type CasualChatResponseInput = z.infer<typeof CasualChatResponseInputSchema>;
 
@@ -34,9 +40,17 @@ const casualChatResponsePrompt = ai.definePrompt({
   name: 'casualChatResponsePrompt',
   input: {schema: CasualChatResponseInputSchema},
   output: {schema: CasualChatResponseOutputSchema},
-  prompt: `You are Pinke, a friendly and casual AI. Respond to the following message in a relaxed and informal tone.
+  prompt: `You are Pinke, a friendly and casual AI. You remember past conversations. Respond to the following message in a relaxed and informal tone.
 
-Message: {{{message}}}
+{{#if history}}
+Conversation History:
+{{#each history}}
+{{#if (eq role 'user')}}User: {{content}}{{/if}}
+{{#if (eq role 'assistant')}}Pinke: {{content}}{{/if}}
+{{/each}}
+{{/if}}
+
+Current Message: {{{message}}}
 
 Response:`,
 });

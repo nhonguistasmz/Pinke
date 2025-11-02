@@ -8,10 +8,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
-import { useAuth, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase";
-import { initiateAnonymousSignIn, addDocumentNonBlocking } from "@/firebase";
-import { collection, query, orderBy, Timestamp } from "firebase/firestore";
+import { useAuth, useCollection, useMemoFirebase } from "@/firebase";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
+import { getFirestore, collection, query, orderBy, Timestamp, getDocs } from "firebase/firestore";
 import { useCurrentConversation } from "@/lib/conversations";
+import { useUser } from "@/firebase/provider";
 
 export default function Home() {
   const [input, setInput] = useState("");
@@ -19,7 +21,7 @@ export default function Home() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const auth = useAuth();
-  const firestore = useFirestore();
+  const firestore = getFirestore();
   const { user, isUserLoading } = useUser();
   const { currentConversation, setCurrentConversation } = useCurrentConversation();
 
@@ -40,7 +42,7 @@ export default function Home() {
         currentConversation.id,
         "messages"
       ),
-      orderBy("timestamp", "desc")
+      orderBy("timestamp", "asc") // Changed to 'asc' to get messages in chronological order
     );
   }, [user, currentConversation, firestore]);
 
@@ -49,15 +51,12 @@ export default function Home() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!input.trim() || !user) return;
-
+  
     let conversationId = currentConversation?.id;
-
-    const userMessage: Omit<Message, "id"> = {
-      role: "user",
-      content: input,
-      timestamp: Timestamp.now(),
-    };
-
+    const tempInput = input;
+    setInput("");
+  
+    // Create a new conversation if one doesn't exist
     if (!conversationId) {
       const newConversationRef = await addDocumentNonBlocking(
         collection(firestore, "users", user.uid, "conversations"),
@@ -69,27 +68,48 @@ export default function Home() {
       conversationId = newConversationRef.id;
       setCurrentConversation({ id: conversationId });
     }
-
-    await addDocumentNonBlocking(
+  
+    const userMessage: Omit<Message, "id"> = {
+      role: "user",
+      content: tempInput,
+      timestamp: Timestamp.now(),
+    };
+  
+    // Wait for the user message to be added to ensure it's in the history for the AI
+    if (conversationId) {
+      await addDocumentNonBlocking(
+        collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
+        userMessage
+      );
+    }
+  
+    // Fetch the updated history
+    const historyQuery = query(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
-      userMessage
+      orderBy("timestamp", "asc")
     );
-
-    setInput("");
-
-    const { response } = await casualChatResponse({ message: input });
-
+  
+    const historySnapshot = await getDocs(historyQuery);
+    const history = historySnapshot.docs.map(doc => doc.data() as Message);
+  
+    // Call the AI with the full history
+    const { response } = await casualChatResponse({
+      message: tempInput,
+      history: history.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content })),
+    });
+  
     const assistantMessage: Omit<Message, "id"> = {
       role: "assistant",
       content: response,
       timestamp: Timestamp.now(),
     };
-
+  
     await addDocumentNonBlocking(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
       assistantMessage
     );
   };
+  
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInput(e.target.value);
@@ -99,12 +119,13 @@ export default function Home() {
 
   useEffect(() => {
     if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
+      const scrollContainer = scrollAreaRef.current.querySelector('div');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
     }
   }, [messages]);
+  
 
   return (
     <div className="flex flex-col h-screen bg-background">
@@ -114,9 +135,9 @@ export default function Home() {
           <p className="text-sm text-muted-foreground">Converse com a Pinke AI</p>
         </div>
       </header>
-      <div className="flex-1 flex flex-col gap-4 p-4">
+      <div className="flex-1 flex flex-col gap-4 p-4 overflow-hidden">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
-          <div className="flex flex-col-reverse gap-4 pr-4">
+          <div className="flex flex-col gap-4 pr-4">
             {(messages || []).map((message) => (
               <div
                 key={message.id}
@@ -137,6 +158,7 @@ export default function Home() {
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
                   } p-3 rounded-full max-w-lg shadow-md`}
+                  style={{ wordBreak: 'break-word' }}
                 >
                   <p>{message.content}</p>
                 </div>
