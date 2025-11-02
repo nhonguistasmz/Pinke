@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "Conversation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Conversation",
+      "type": "object",
+      "description": "Represents a single conversation between the user and Zanaya AI.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Conversation entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who initiated the conversation. (Relationship: User 1:N Conversation)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Timestamp indicating when the conversation started.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "Timestamp indicating when the conversation ended. Null if the conversation is ongoing.",
+          "format": "date-time",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "startTime"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents a single message within a conversation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Message entity."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Reference to the Conversation this message belongs to. (Relationship: Conversation 1:N Message)"
+        },
+        "sender": {
+          "type": "string",
+          "description": "Indicates who sent the message ('user' or 'zanaya')."
+        },
+        "text": {
+          "type": "string",
+          "description": "The actual text content of the message."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp indicating when the message was sent.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "sender",
+        "text",
+        "timestamp"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Zanaya AI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's name."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  This collection is primarily used for storing user information. Access is restricted to the user themselves.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/conversations/{conversationId}",
+        "definition": {
+          "entityName": "Conversation",
+          "schema": {
+            "$ref": "#/backend/entities/Conversation"
+          },
+          "description": "Stores conversations for each user. Access is restricted to the user who owns the conversation, determined by the `userId` in the path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "conversationId",
+              "description": "The unique identifier of the conversation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/conversations/{conversationId}/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Stores messages within a conversation. Access is restricted to the user who owns the conversation, determined by the `userId` in the path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "conversationId",
+              "description": "The unique identifier of the conversation."
+            },
+            {
+              "name": "messageId",
+              "description": "The unique identifier of the message."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to store and manage conversations between users and the Zanaya AI. It follows a hierarchical structure with user-owned conversations and messages nested under each conversation. This design prioritizes authorization independence, clarity, and scalability.  All data is organized under user-specific paths to ensure data isolation and simplified security rules.  The structure uses path-based ownership for data access control, ensuring that only the authenticated user can access their own conversations and messages. This eliminates the need for complex `get()` calls in security rules, improving performance and security.\n\n**Authorization Independence:** Achieved through path-based ownership. Each user's data (conversations and messages) resides under `/users/{userId}`, removing the need to `get()` parent document data for authorization.  This ensures atomic operations and simplifies security rules.\n\n**QAPs Support:**\n*   Secure List Operations:  The structure supports secure `list` operations because all documents within a given collection (e.g., `/users/{userId}/conversations`) share the same security requirements. Rules can easily enforce that only the user matching `{userId}` can list conversations.\n\n*   Data Isolation: By nesting data under `/users/{userId}`, we inherently isolate data. One user cannot access another user's conversations or messages.\n\n*   Scalability: Path-based ownership allows the database to scale efficiently as the number of users and conversations grows. There are no hot spots or shared collections that could cause performance bottlenecks.\n\n*   Debuggability: The structure is easy to debug due to its clear ownership model and straightforward security rules. The path `/users/{userId}/conversations/{conversationId}/messages/{messageId}` clearly indicates that `messageId` belongs to `conversationId`, which belongs to `userId`."
+  }
+}
