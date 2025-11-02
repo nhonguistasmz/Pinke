@@ -19,7 +19,7 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase } from "@/firebase";
 import { ConversationProvider, useConversations } from "@/lib/conversation-provider";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -117,6 +117,11 @@ function UserProfile() {
   );
 }
 
+interface UserData {
+  name: string;
+  photoURL?: string;
+}
+
 function UserAvatar() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
@@ -126,7 +131,7 @@ function UserAvatar() {
     return doc(firestore, 'users', user.uid);
   }, [user, firestore]);
 
-  const { data: userData } = useDoc<{ name: string }>(userDocRef);
+  const { data: userData } = useDoc<UserData>(userDocRef);
 
   if (isUserLoading) {
     return (
@@ -140,6 +145,7 @@ function UserAvatar() {
   
   return (
     <Avatar>
+      {userData?.photoURL && <AvatarImage src={userData.photoURL} alt={userData.name} />}
       <AvatarFallback>
         {userData?.name ? userData.name.charAt(0).toUpperCase() : <Sparkles />}
       </AvatarFallback>
@@ -163,7 +169,7 @@ function MainLayout({
     if (!user) return null;
     return doc(firestore, 'users', user.uid);
   }, [user, firestore]);
-  const { data: userData } = useDoc<{ name: string }>(userDocRef);
+  const { data: userData } = useDoc<UserData>(userDocRef);
 
   return (
     <html lang="en" className={theme} suppressHydrationWarning>

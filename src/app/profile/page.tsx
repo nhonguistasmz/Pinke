@@ -1,18 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/firebase/provider';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Camera } from 'lucide-react';
 
 const profileSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -22,16 +25,20 @@ const profileSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 interface UserProfileData {
-    name: string;
-    email: string;
+  name: string;
+  email: string;
+  photoURL?: string;
 }
 
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const storage = getStorage();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -57,6 +64,36 @@ export default function ProfilePage() {
       });
     }
   }, [userProfile, reset]);
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setIsUploading(true);
+    try {
+      const storageRef = ref(storage, `profile-pictures/${user.uid}`);
+      await uploadBytes(storageRef, file);
+      const photoURL = await getDownloadURL(storageRef);
+
+      const userRef = doc(firestore, 'users', user.uid);
+      await setDocumentNonBlocking(userRef, { photoURL }, { merge: true });
+
+      toast({ title: 'Profile picture updated!' });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error uploading photo',
+        description: error.message,
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
 
   const onSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
     if (!user) return;
@@ -93,8 +130,32 @@ export default function ProfilePage() {
           <CardTitle className="text-2xl">Your Profile</CardTitle>
           <CardDescription>Update your profile information.</CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <CardContent className="grid gap-4">
+        <CardContent className="grid gap-6">
+            <div className="flex flex-col items-center gap-4">
+            <div className="relative group">
+              <Avatar className="w-24 h-24 cursor-pointer" onClick={handleAvatarClick}>
+                <AvatarImage src={userProfile?.photoURL} alt={userProfile?.name} />
+                <AvatarFallback className="text-3xl">
+                  {userProfile?.name ? userProfile.name.charAt(0).toUpperCase() : 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" onClick={handleAvatarClick}>
+                {isUploading ? (
+                  <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <Camera className="w-8 h-8 text-white" />
+                )}
+              </div>
+            </div>
+             <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
+              accept="image/png, image/jpeg, image/gif"
+            />
+          </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="name">Name</Label>
               <Input
@@ -114,11 +175,11 @@ export default function ProfilePage() {
                 value={userProfile?.email || user.email || ''}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className="w-full" disabled={isLoading || isUploading}>
               {isLoading ? 'Saving...' : 'Save Changes'}
             </Button>
-          </CardContent>
-        </form>
+          </form>
+        </CardContent>
       </Card>
     </div>
   );
