@@ -17,7 +17,7 @@ import {
   useSidebar,
   SidebarMenu,
 } from "@/components/ui/sidebar";
-import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic, Volume2, VolumeX } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic, Volume2, VolumeX, ImageIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { useConversations } from "@/lib/conversation-provider";
@@ -281,6 +281,13 @@ function MainLayout({
     }
   };
 
+  const handleImagineClick = () => {
+    router.push('/imagine');
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
   return (
     <>
       <Sidebar>
@@ -303,6 +310,12 @@ function MainLayout({
               <SidebarMenuButton tooltip="Conversa por Voz" onClick={handleVoiceClick}>
                 <Mic />
                 <span>Voz</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Imagine" onClick={handleImagineClick}>
+                <ImageIcon />
+                <span>Imagine</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <UserProfile />
@@ -329,19 +342,30 @@ function MainLayout({
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: userData } = useDoc<UserData>(userDocRef);
 
   useEffect(() => {
-    // We are only using dark theme for now
-    const initialTheme = 'dark';
+    const userTheme = userData?.theme;
+    const initialTheme = userTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     setTheme(initialTheme);
     document.documentElement.className = initialTheme;
-  }, []);
-  
+  }, [userData?.theme]);
 
   const toggleTheme = () => {
     setTheme((prevTheme) => {
       const newTheme = prevTheme === 'dark' ? 'light' : 'dark';
       document.documentElement.className = newTheme;
+      if (user && userDocRef) {
+        setDocumentNonBlocking(userDocRef, { theme: newTheme }, { merge: true });
+      }
       return newTheme;
     });
   };
