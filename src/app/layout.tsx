@@ -76,11 +76,6 @@ function RootLayout({
     setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
   };
 
-  const handleExport = () => {
-    // This functionality will be fully implemented in page.tsx as it needs access to messages
-    alert("Export functionality will be available from the active chat window.");
-  };
-
   return (
     <html lang="en" className={theme} suppressHydrationWarning>
       <head>
@@ -117,9 +112,7 @@ function RootLayout({
                   </div>
                 </SidebarHeader>
                 <SidebarContent>
-                  <SidebarMenu>
-                    <ConversationsList />
-                  </SidebarMenu>
+                  <ConversationsList />
                 </SidebarContent>
                 <SidebarFooter className="flex-col !items-stretch">
                   <SidebarMenu>
