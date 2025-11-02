@@ -18,6 +18,7 @@ import {
   SidebarContent,
   SidebarSeparator,
   SidebarMenuAction,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic, Volume2, VolumeX } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -52,6 +53,22 @@ function ConversationsList() {
   const firestore = useFirestore();
   const [isDeleting, setIsDeleting] = useState(false);
   const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleStartNewConversation = () => {
+    startNewConversation();
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
+  const handleSelectConversation = (conv: any) => {
+    setCurrentConversation(conv);
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
 
   const handleDeleteConversation = async () => {
     if (!conversationToDelete || !user) return;
@@ -89,7 +106,7 @@ function ConversationsList() {
   if (user?.isAnonymous) {
     return (
       <SidebarMenuItem>
-        <SidebarMenuButton tooltip="Novo Chat" onClick={startNewConversation}>
+        <SidebarMenuButton tooltip="Novo Chat" onClick={handleStartNewConversation}>
           <PlusSquare />
           <span>Novo Chat</span>
         </SidebarMenuButton>
@@ -100,7 +117,7 @@ function ConversationsList() {
   return (
     <>
       <SidebarMenuItem>
-        <SidebarMenuButton tooltip="Novo Chat" onClick={startNewConversation}>
+        <SidebarMenuButton tooltip="Novo Chat" onClick={handleStartNewConversation}>
           <PlusSquare />
           <span>Novo Chat</span>
         </SidebarMenuButton>
@@ -114,7 +131,7 @@ function ConversationsList() {
               <SidebarMenuButton
                 tooltip="Ver Chat"
                 isActive={currentConversation?.id === conv.id}
-                onClick={() => setCurrentConversation(conv)}
+                onClick={() => handleSelectConversation(conv)}
               >
                 <MessageSquare />
                 <span className="truncate">
@@ -160,14 +177,22 @@ function UserProfile() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleNavigation = (path: string) => {
+    router.push(path);
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   const handleLogout = () => {
     auth.signOut();
-    router.push('/');
+    handleNavigation('/');
   };
 
   const handleLogin = () => {
-    router.push('/login');
+    handleNavigation('/login');
   };
 
   if (isUserLoading) {
@@ -178,7 +203,7 @@ function UserProfile() {
     return (
       <>
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Perfil" onClick={() => router.push('/profile')}>
+          <SidebarMenuButton tooltip="Perfil" onClick={() => handleNavigation('/profile')}>
             <UserCircle />
             <span>Perfil</span>
           </SidebarMenuButton>
@@ -250,6 +275,15 @@ function MainLayout({
   const firestore = useFirestore();
   const router = useRouter();
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const { isMobile, setOpenMobile } = useSidebar();
+
+
+  const handleVoiceClick = () => {
+    router.push('/voice');
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || user.isAnonymous) return null;
@@ -271,6 +305,13 @@ function MainLayout({
       setDocumentNonBlocking(userDocRef, { theme: newTheme }, { merge: true });
     }
   };
+  
+  const handleLogoClick = () => {
+    router.push('/');
+    if (isMobile) {
+        setOpenMobile(false);
+    }
+  };
 
   return (
     <html lang="pt" className={theme} suppressHydrationWarning>
@@ -289,10 +330,9 @@ function MainLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <SidebarProvider>
           <Sidebar>
             <SidebarHeader>
-              <Link href="/" className="p-2 flex items-center gap-2 text-foreground hover:no-underline">
+              <Link href="/" onClick={handleLogoClick} className="p-2 flex items-center gap-2 text-foreground hover:no-underline">
                   <UserAvatar />
                   <div className="flex flex-col">
                     <span className="text-lg font-semibold tracking-tight">
@@ -309,7 +349,7 @@ function MainLayout({
                 <SidebarMenuItem>
                   <SidebarMenuButton
                       tooltip="Conversa por Voz"
-                      onClick={() => router.push('/voice')}
+                      onClick={handleVoiceClick}
                   >
                       <Mic />
                       <span>Voz</span>
@@ -329,7 +369,6 @@ function MainLayout({
             </SidebarFooter>
           </Sidebar>
           <SidebarInset>{children}</SidebarInset>
-        </SidebarProvider>
         <Toaster />
       </body>
     </html>
@@ -346,9 +385,11 @@ function RootLayout({
   return (
     <FirebaseClientProvider>
       <ConversationProvider>
-        <MainLayout>
-          {children}
-        </MainLayout>
+        <SidebarProvider>
+          <MainLayout>
+            {children}
+          </MainLayout>
+        </SidebarProvider>
       </ConversationProvider>
     </FirebaseClientProvider>
   );
