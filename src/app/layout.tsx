@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarInset, SidebarTrigger, SidebarHeader, SidebarFooter, SidebarContent } from '@/components/ui/sidebar';
-import { Home, Search, History, Settings, Bot, UserCircle } from 'lucide-react';
+import { Home, Search, History, Settings, Sparkles, UserCircle } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default function RootLayout({
               <div className="p-2 flex items-center gap-2">
                 <Avatar>
                   <AvatarFallback>
-                    <Bot />
+                    <Sparkles />
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Bot, Send, User } from "lucide-react";
+import { Sparkles, Send, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
@@ -68,7 +68,7 @@ export default function Home() {
                 {message.role === "assistant" && (
                   <Avatar className="w-8 h-8">
                     <AvatarFallback className="bg-primary/20 text-primary">
-                      <Bot className="w-5 h-5" />
+                      <Sparkles className="w-5 h-5" />
                     </AvatarFallback>
                   </Avatar>
                 )}
