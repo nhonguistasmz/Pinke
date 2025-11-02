@@ -26,6 +26,7 @@ interface UserProfileData {
 export default function Home() {
   const [input, setInput] = useState("");
   const [glowColor, setGlowColor] = useState('hsl(310, 100%, 70%)');
+  const [titleGlowColor, setTitleGlowColor] = useState('hsl(310, 100%, 70%)');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const auth = useAuth();
@@ -45,6 +46,17 @@ export default function Home() {
       initiateAnonymousSignIn(auth);
     }
   }, [isUserLoading, user, auth]);
+  
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const hue = Math.floor(Math.random() * 360);
+      const saturation = 100;
+      const lightness = 70;
+      setTitleGlowColor(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
+    }, 1000); // 1Hz
+
+    return () => clearInterval(interval);
+  }, []);
 
   const messagesQuery = useMemoFirebase(() => {
     if (!user || !currentConversation) return null;
@@ -160,7 +172,7 @@ export default function Home() {
     <div className="flex flex-col h-screen bg-background">
       <header className="p-4 border-b border-border flex items-center justify-between">
         <div>
-            <h1 className="text-2xl font-bold text-foreground">Pinke</h1>
+            <h1 className="text-2xl font-bold text-foreground transition-all duration-1000" style={{ textShadow: `0 0 15px ${titleGlowColor}` }}>Pinke</h1>
             <p className="text-sm text-muted-foreground">Converse com a Pinke AI</p>
         </div>
         <SidebarTrigger className="md:hidden" />
