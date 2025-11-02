@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/firebase/provider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera } from 'lucide-react';
+import { Camera, ArrowLeft } from 'lucide-react';
 
 const profileSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -227,6 +227,9 @@ export default function ProfilePage() {
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4">
+           <Button variant="ghost" className="w-full" onClick={() => router.push('/')}>
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Chat
+          </Button>
           <Button variant="outline" className="w-full" onClick={handleLogout}>
             Sign Out
           </Button>
