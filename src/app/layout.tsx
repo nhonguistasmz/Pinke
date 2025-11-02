@@ -6,7 +6,7 @@ import { Home, Search, History, Settings, Bot, UserCircle } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 export const metadata: Metadata = {
-  title: 'Zanaya AI',
+  title: 'Pinke AI',
   description: 'A friendly and casual AI assistant.',
 };
 
@@ -33,7 +33,7 @@ export default function RootLayout({
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
-                  <span className="text-lg font-semibold tracking-tight">Zanaya</span>
+                  <span className="text-lg font-semibold tracking-tight">Pinke</span>
                 </div>
               </div>
             </SidebarHeader>

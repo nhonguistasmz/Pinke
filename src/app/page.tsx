@@ -52,7 +52,7 @@ export default function Home() {
       <header className="p-4 border-b border-border flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Chat</h1>
-          <p className="text-sm text-muted-foreground">Converse com a Zanaya AI</p>
+          <p className="text-sm text-muted-foreground">Converse com a Pinke AI</p>
         </div>
       </header>
       <div className="flex-1 flex flex-col gap-4 p-4">
@@ -77,7 +77,7 @@ export default function Home() {
                     message.role === "user"
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
-                  } p-3 rounded-2xl max-w-lg shadow-md`}
+                  } p-3 rounded-full max-w-lg shadow-md`}
                 >
                   <p>{message.content}</p>
                 </div>

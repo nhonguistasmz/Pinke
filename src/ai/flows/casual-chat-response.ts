@@ -34,7 +34,7 @@ const casualChatResponsePrompt = ai.definePrompt({
   name: 'casualChatResponsePrompt',
   input: {schema: CasualChatResponseInputSchema},
   output: {schema: CasualChatResponseOutputSchema},
-  prompt: `You are Zanaya, a friendly and casual AI. Respond to the following message in a relaxed and informal tone.
+  prompt: `You are Pinke, a friendly and casual AI. Respond to the following message in a relaxed and informal tone.
 
 Message: {{{message}}}
 
