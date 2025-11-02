@@ -1,6 +1,8 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { Timestamp, collection, query, orderBy } from "firebase/firestore";
 import { useCollection, useMemoFirebase } from "@/firebase";
 import { useUser, useFirestore } from "@/firebase/provider";
@@ -26,6 +28,7 @@ export const ConversationProvider = ({ children }: { children: ReactNode }) => {
   const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
   const { user } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
 
   const conversationsQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -39,6 +42,7 @@ export const ConversationProvider = ({ children }: { children: ReactNode }) => {
 
   const startNewConversation = () => {
     setCurrentConversation(null);
+    router.push('/');
   };
 
   const contextValue = {
