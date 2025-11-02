@@ -187,6 +187,7 @@ export default function Home() {
       role: "user",
       content: messageContent,
       timestamp: Timestamp.now(),
+      imageUrl: photoDataUri,
     };
   
     // Optimistically update UI
@@ -234,9 +235,17 @@ export default function Home() {
     }
   
     // Add user message to Firestore
+    const messageData: Omit<Message, 'id'> = {
+      role: userMessage.role,
+      content: userMessage.content,
+      timestamp: userMessage.timestamp,
+    };
+    if (userMessage.imageUrl) {
+        messageData.imageUrl = userMessage.imageUrl;
+    }
     await addDocumentNonBlocking(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
-      { role: userMessage.role, content: userMessage.content, timestamp: userMessage.timestamp }
+      messageData
     );
   
     if (isNewConversation) {
@@ -398,10 +407,20 @@ export default function Home() {
                     message.role === "user"
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
-                  } p-3 rounded-2xl max-w-lg shadow-md`}
+                  } p-3 rounded-2xl max-w-lg shadow-md flex flex-col gap-2`}
                   style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
                 >
-                  <p>{message.content}</p>
+                  {message.imageUrl && (
+                     <div className="relative aspect-square rounded-lg overflow-hidden max-w-xs">
+                        <Image
+                            src={message.imageUrl}
+                            alt="Conteúdo da imagem"
+                            layout="fill"
+                            objectFit="cover"
+                        />
+                    </div>
+                  )}
+                  {message.content && <p>{message.content}</p>}
                 </div>
                 {message.role === "user" && (
                   <Avatar className="w-8 h-8">
