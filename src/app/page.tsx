@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, Mic } from "lucide-react";
+import { Sparkles, Send, Mic, Paperclip } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
@@ -18,6 +18,7 @@ import { generateConversationTitle } from "@/ai/flows/generate-conversation-titl
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { textToSpeech } from "@/ai/flows/text-to-speech";
 
 interface UserProfileData {
   name: string;
@@ -41,6 +42,7 @@ export default function Home() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const recognitionRef = useRef<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -94,12 +96,14 @@ export default function Home() {
       };
 
       recognitionRef.current.onerror = (event: any) => {
-        console.error("Speech recognition error", event.error);
-        toast({
-            variant: "destructive",
-            title: "Erro no reconhecimento de voz",
-            description: event.error,
-        });
+        if (event.error !== 'aborted' && event.error !== 'no-speech') {
+            console.error("Speech recognition error", event.error);
+            toast({
+                variant: "destructive",
+                title: "Erro no reconhecimento de voz",
+                description: event.error,
+            });
+        }
         setIsRecording(false);
       };
 
@@ -264,6 +268,21 @@ export default function Home() {
     setGlowColor(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
   }
 
+  const handleAttachmentClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // TODO: Implement file upload and processing logic
+      toast({
+        title: "Arquivo selecionado",
+        description: `Nome do arquivo: ${file.name}`,
+      });
+    }
+  };
+
   useEffect(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('div');
@@ -360,15 +379,32 @@ export default function Home() {
               </div>
           )}
           <form onSubmit={handleSubmit} className="relative" ref={formRef}>
+            <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 hover:bg-primary/10"
+                onClick={handleAttachmentClick}
+                disabled={!user || isUserLoading}
+                >
+                <Paperclip className="w-5 h-5 text-primary" />
+                <span className="sr-only">Anexar arquivo</span>
+            </Button>
             <Input
               value={input}
               onChange={handleInputChange}
               placeholder={isRecording ? "Ouvindo..." : "Digite sua mensagem..."}
-              className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 transition-shadow duration-300"
+              className="w-full h-12 pl-14 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 transition-shadow duration-300"
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
               disabled={!user || isUserLoading}
+            />
+             <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
             />
             <Button
               type="button"
