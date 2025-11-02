@@ -10,18 +10,7 @@ import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
 
 export default function Home() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      role: "assistant",
-      content: "Claro! Para qual cidade você gostaria de saber a previsão?",
-    },
-    {
-      id: "0",
-      role: "user",
-      content: "Olá! Qual é a previsão do tempo para amanhã?",
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -88,7 +77,7 @@ export default function Home() {
                     message.role === "user"
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
-                  } p-3 rounded-lg max-w-lg shadow-md`}
+                  } p-3 rounded-2xl max-w-lg shadow-md`}
                 >
                   <p>{message.content}</p>
                 </div>
