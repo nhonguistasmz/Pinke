@@ -2,83 +2,55 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Bot,
-  Code,
-  Lightbulb,
-  Mic,
-  Newspaper,
-  Search,
-  Sparkles,
-} from "lucide-react";
+import { Bot, Send, User } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function Home() {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8">
-      <div className="w-full max-w-2xl flex flex-col items-center gap-6">
-        <div className="flex items-center gap-2">
-          <Bot size={36} />
-          <h1 className="text-4xl font-bold">Grok</h1>
-        </div>
-        <div className="w-full">
-          <form className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="O que você quer saber?"
-              className="w-full h-14 pl-12 pr-32 rounded-full text-base"
-            />
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
-              <Select defaultValue="especialista">
-                <SelectTrigger className="w-auto bg-transparent border-none shadow-none text-base font-medium">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="especialista">
-                    <div className="flex items-center gap-2">
-                      <Lightbulb size={16} />
-                      <span>Especialista</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="casual">
-                    <div className="flex items-center gap-2">
-                      <Bot size={16} />
-                      <span>Casual</span>
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                variant="default"
-                size="icon"
-                className="rounded-full w-10 h-10"
-              >
-                <Mic size={20} />
-              </Button>
+    <div className="flex-1 flex flex-col h-screen">
+      <header className="p-4 border-b">
+        <h1 className="text-2xl font-bold">Zanaya</h1>
+        <p className="text-muted-foreground">Sua assistente de IA amigável e casual</p>
+      </header>
+      <main className="flex-1 overflow-y-auto p-6">
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start gap-4">
+            <Avatar>
+              <AvatarImage src="https://github.com/shadcn.png" alt="User" />
+              <AvatarFallback>U</AvatarFallback>
+            </Avatar>
+            <div className="bg-primary text-primary-foreground p-3 rounded-lg max-w-lg">
+              <p>Olá! Qual é a previsão do tempo para amanhã?</p>
             </div>
-          </form>
+          </div>
+          <div className="flex items-start gap-4 justify-end">
+             <div className="bg-muted p-3 rounded-lg max-w-lg">
+              <p>Claro! Para qual cidade você gostaria de saber a previsão?</p>
+            </div>
+            <Avatar>
+              <AvatarFallback>
+                <Bot />
+              </AvatarFallback>
+            </Avatar>
+          </div>
         </div>
-        <div className="flex items-center gap-4">
-          <Button variant="outline" className="rounded-full">
-            <Sparkles className="mr-2" />
-            DeepSearch
+      </main>
+      <footer className="p-4 border-t">
+        <form className="relative">
+          <Input
+            placeholder="Digite sua mensagem..."
+            className="w-full h-12 pr-12 rounded-full"
+          />
+          <Button
+            type="submit"
+            variant="ghost"
+            size="icon"
+            className="absolute right-2 top-1/2 -translate-y-1/2"
+          >
+            <Send />
           </Button>
-          <Button variant="outline" className="rounded-full">
-            <Newspaper className="mr-2" />
-            Notícias mais recentes
-          </Button>
-          <Button variant="outline" className="rounded-full">
-            <Code className="mr-2" />
-            Voz
-          </Button>
-        </div>
-      </div>
+        </form>
+      </footer>
     </div>
   );
 }

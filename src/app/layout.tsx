@@ -3,7 +3,6 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarInset, SidebarTrigger, SidebarHeader, SidebarFooter, SidebarContent } from '@/components/ui/sidebar';
 import { Home, Search, History, Settings, Bot, UserCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = {
   title: 'Zanaya AI',
@@ -24,7 +23,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <SidebarProvider>
-          <Sidebar collapsible="icon" className="bg-sidebar">
+          <Sidebar>
             <SidebarHeader>
               <SidebarTrigger />
             </SidebarHeader>
