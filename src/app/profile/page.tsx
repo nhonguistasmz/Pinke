@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/firebase/provider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -32,6 +32,7 @@ interface UserProfileData {
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -154,6 +155,11 @@ export default function ProfilePage() {
     }
   };
 
+  const handleLogout = () => {
+    auth.signOut();
+    router.push('/');
+  };
+
   if (isUserLoading || isProfileLoading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
@@ -220,6 +226,11 @@ export default function ProfilePage() {
             </Button>
           </form>
         </CardContent>
+        <CardFooter className="flex flex-col gap-4">
+          <Button variant="outline" className="w-full" onClick={handleLogout}>
+            Sign Out
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   );
