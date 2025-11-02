@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send } from "lucide-react";
+import { Sparkles, Send, Mic } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
@@ -16,6 +16,7 @@ import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
 import { generateConversationTitle } from "@/ai/flows/generate-conversation-title";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useToast } from "@/hooks/use-toast";
 
 interface UserProfileData {
   name: string;
@@ -34,8 +35,12 @@ export default function Home() {
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const [glowColor, setGlowColor] = useState('hsl(310, 100%, 70%)');
   const [titleGlowColor, setTitleGlowColor] = useState('hsl(310, 100%, 40%)');
+  const [isRecording, setIsRecording] = useState(false);
+
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const { toast } = useToast();
 
   const auth = useAuth();
   const firestore = getFirestore();
@@ -65,6 +70,45 @@ export default function Home() {
 
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = true;
+      recognitionRef.current.interimResults = true;
+      recognitionRef.current.lang = 'pt-BR';
+
+      recognitionRef.current.onresult = (event: any) => {
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            setInput(prev => prev + event.results[i][0].transcript);
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+      };
+
+      recognitionRef.current.onerror = (event: any) => {
+        console.error("Speech recognition error", event.error);
+        toast({
+            variant: "destructive",
+            title: "Erro no reconhecimento de voz",
+            description: event.error,
+        });
+        setIsRecording(false);
+      };
+
+      recognitionRef.current.onend = () => {
+        setIsRecording(false);
+      };
+
+    } else {
+      console.warn("Speech Recognition not supported in this browser.");
+    }
+  }, [toast]);
+
 
   const messagesQuery = useMemoFirebase(() => {
     if (!user || user.isAnonymous || !currentConversation) return null;
@@ -193,6 +237,24 @@ export default function Home() {
     await sendMessage(iceBreaker);
     setInput(""); // Clear input after sending
   };
+
+  const handleVoiceClick = () => {
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      setIsRecording(false);
+    } else {
+      if (recognitionRef.current) {
+        recognitionRef.current.start();
+        setIsRecording(true);
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Não suportado",
+          description: "O reconhecimento de voz não é suportado neste navegador.",
+        });
+      }
+    }
+  };
   
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -302,7 +364,7 @@ export default function Home() {
             <Input
               value={input}
               onChange={handleInputChange}
-              placeholder="Digite sua mensagem..."
+              placeholder={isRecording ? "Ouvindo..." : "Digite sua mensagem..."}
               className="w-full h-12 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 transition-shadow duration-300"
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
@@ -310,15 +372,16 @@ export default function Home() {
               disabled={!user || isUserLoading}
             />
             <Button
-              type="submit"
+              type={input.trim() ? "submit" : "button"}
               size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 transition-all duration-300"
+              className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 transition-all duration-300 ${isRecording ? 'animate-pulse' : ''}`}
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
-              disabled={!input.trim()}
+              onClick={!input.trim() ? handleVoiceClick : undefined}
+              disabled={!user || isUserLoading}
             >
-              <Send className="w-5 h-5" />
+              {input.trim() ? <Send className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </Button>
           </form>
         </div>
