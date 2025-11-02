@@ -19,7 +19,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
+import { signInAnonymously } from "firebase/auth";
 
 interface UserProfileData {
   name: string;
@@ -79,7 +79,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      initiateAnonymousSignIn(auth);
+        signInAnonymously(auth);
     }
   }, [isUserLoading, user, auth]);
   
@@ -583,5 +583,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
