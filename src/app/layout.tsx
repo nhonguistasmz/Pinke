@@ -1,26 +1,56 @@
-import type {Metadata} from 'next';
-import './globals.css';
-import { Toaster } from '@/components/ui/toaster';
-import { Sidebar, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProvider, SidebarInset, SidebarTrigger, SidebarHeader, SidebarFooter, SidebarContent } from '@/components/ui/sidebar';
-import { Home, Search, History, Settings, Sparkles, UserCircle } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+"use client";
 
-export const metadata: Metadata = {
-  title: 'Pinke AI',
-  description: 'A friendly and casual AI assistant.',
-};
+import type { Metadata } from "next";
+import { useState } from "react";
+import "./globals.css";
+import { Toaster } from "@/components/ui/toaster";
+import {
+  Sidebar,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarProvider,
+  SidebarInset,
+  SidebarTrigger,
+  SidebarHeader,
+  SidebarFooter,
+  SidebarContent,
+} from "@/components/ui/sidebar";
+import { Home, Search, History, Settings, Sparkles, UserCircle, Sun, Moon } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-export default function RootLayout({
+// Metadata is not supported in client components, so we comment it out.
+// export const metadata: Metadata = {
+//   title: 'Pinke AI',
+//   description: 'A friendly and casual AI assistant.',
+// };
+
+function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  const toggleTheme = () => {
+    setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
+  };
+
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" className={theme} suppressHydrationWarning>
       <head>
+        <title>Pinke AI</title>
+        <meta name="description" content="A friendly and casual AI assistant." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body className="font-body antialiased">
         <SidebarProvider>
@@ -33,7 +63,9 @@ export default function RootLayout({
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
-                  <span className="text-lg font-semibold tracking-tight">Pinke</span>
+                  <span className="text-lg font-semibold tracking-tight">
+                    Pinke
+                  </span>
                 </div>
               </div>
             </SidebarHeader>
@@ -57,7 +89,7 @@ export default function RootLayout({
                     <span>History</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                 <SidebarMenuItem>
+                <SidebarMenuItem>
                   <SidebarMenuButton tooltip="Settings">
                     <Settings />
                     <span>Settings</span>
@@ -66,7 +98,16 @@ export default function RootLayout({
               </SidebarMenu>
             </SidebarContent>
             <SidebarFooter className="flex-col !items-stretch">
-               <SidebarMenu>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Toggle Theme"
+                    onClick={toggleTheme}
+                  >
+                    {theme === "dark" ? <Sun /> : <Moon />}
+                    <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton tooltip="Profile">
                     <UserCircle />
@@ -76,12 +117,13 @@ export default function RootLayout({
               </SidebarMenu>
             </SidebarFooter>
           </Sidebar>
-          <SidebarInset>
-            {children}
-          </SidebarInset>
+          <SidebarInset>{children}</SidebarInset>
         </SidebarProvider>
         <Toaster />
       </body>
     </html>
   );
 }
+
+// Since we are using client component, we need to export it as default
+export default RootLayout;
