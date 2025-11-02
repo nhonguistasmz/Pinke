@@ -53,7 +53,7 @@ function ConversationsList() {
               >
                 <MessageSquare />
                 <span className="truncate">
-                  {conv.firstMessage || `Chat - ${new Date(conv.startTime.toDate()).toLocaleTimeString()}`}
+                  {conv.title || `Chat - ${new Date(conv.startTime.toDate()).toLocaleTimeString()}`}
                 </span>
               </SidebarMenuButton>
             </SidebarMenuItem>

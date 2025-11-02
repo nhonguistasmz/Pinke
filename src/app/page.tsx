@@ -9,9 +9,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
 import { useAuth, useCollection, useMemoFirebase } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
-import { getFirestore, collection, query, orderBy, Timestamp, getDocs } from "firebase/firestore";
+import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } from "firebase/firestore";
 import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
 
@@ -53,12 +53,14 @@ export default function Home() {
     e.preventDefault();
     if (!input.trim() || !user) return;
   
-    let conversationId = currentConversation?.id;
     const tempInput = input;
     setInput("");
   
+    let conversationId = currentConversation?.id;
+    const isNewConversation = !conversationId;
+  
     // Create a new conversation if one doesn't exist
-    if (!conversationId) {
+    if (isNewConversation) {
       const newConversationRef = await addDocumentNonBlocking(
         collection(firestore, "users", user.uid, "conversations"),
         {
@@ -67,22 +69,32 @@ export default function Home() {
         }
       );
       conversationId = newConversationRef.id;
+      // Set the new conversation as current, but without a title yet
       setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid });
     }
   
+    if (!conversationId) return;
+
     const userMessage: Omit<Message, "id"> = {
       role: "user",
       content: tempInput,
       timestamp: Timestamp.now(),
     };
   
-    if (!conversationId) return;
-
-    // Wait for the user message to be added to ensure it's in the history for the AI
+    // Add the user's message
     await addDocumentNonBlocking(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
       userMessage
     );
+
+    // If it's a new conversation, update it with a title from the first message
+    if (isNewConversation) {
+      const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
+      const title = tempInput.substring(0, 30);
+      setDocumentNonBlocking(conversationRef, { title }, { merge: true });
+      // Update the current conversation in context with the new title
+      setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid, title });
+    }
   
     // Fetch the updated history
     const historyQuery = query(
@@ -154,12 +166,11 @@ export default function Home() {
                   </Avatar>
                 )}
                 <div
-                  className={`${
+                  className={`break-words ${
                     message.role === "user"
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
                   } p-3 rounded-2xl max-w-lg shadow-md`}
-                  style={{ wordBreak: 'break-word' }}
                 >
                   <p>{message.content}</p>
                 </div>
@@ -205,7 +216,7 @@ export default function Home() {
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
-              disabled={!currentConversation && !input}
+              disabled={!user || isUserLoading}
             />
             <Button
               type="submit"

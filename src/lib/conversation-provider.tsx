@@ -9,13 +9,13 @@ interface Conversation {
   id: string;
   userId: string;
   startTime: Timestamp;
-  firstMessage?: string; // Optional: to display a preview
+  title?: string;
 }
 
 interface ConversationContextType {
   conversations: Conversation[];
   currentConversation: Conversation | null;
-  setCurrentConversation: (conversation: Conversation) => void;
+  setCurrentConversation: (conversation: Conversation | null) => void;
   startNewConversation: () => void;
   isLoading: boolean;
 }
