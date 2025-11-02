@@ -23,12 +23,19 @@ interface UserProfileData {
   photoURL?: string;
 }
 
+const iceBreakers = [
+  "Qual é a sua cor favorita?",
+  "Conte-me um fato divertido.",
+  "O que você faz para se divertir?",
+];
+
 export default function Home() {
   const [input, setInput] = useState("");
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const [glowColor, setGlowColor] = useState('hsl(310, 100%, 70%)');
-  const [titleGlowColor, setTitleGlowColor] = useState('hsl(310, 100%, 70%)');
+  const [titleGlowColor, setTitleGlowColor] = useState('hsl(310, 100%, 40%)');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const auth = useAuth();
   const firestore = getFirestore();
@@ -84,17 +91,13 @@ export default function Home() {
     }
   }, [currentConversation]);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!input.trim() || !user) return;
-  
-    const tempInput = input;
-    setInput("");
+  const sendMessage = async (messageContent: string) => {
+    if (!messageContent.trim() || !user) return;
   
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
-      content: tempInput,
+      content: messageContent,
       timestamp: Timestamp.now(),
     };
   
@@ -107,7 +110,7 @@ export default function Home() {
     if (user.isAnonymous) {
       const history = updatedMessages.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content }));
       const { response } = await casualChatResponse({
-        message: tempInput,
+        message: messageContent,
         history,
       });
       const assistantMessage: Message = {
@@ -142,7 +145,7 @@ export default function Home() {
     );
   
     if (isNewConversation) {
-      const { title } = await generateConversationTitle({ message: tempInput });
+      const { title } = await generateConversationTitle({ message: messageContent });
       const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
       setCurrentConversation(prev => prev ? { ...prev, title } : null);
@@ -157,7 +160,7 @@ export default function Home() {
     const history = historySnapshot.docs.map(doc => doc.data() as Omit<Message, 'id'>);
   
     const { response } = await casualChatResponse({
-      message: tempInput,
+      message: messageContent,
       history: history.map(h => ({ role: h.role, content: h.content })),
     });
   
@@ -171,6 +174,22 @@ export default function Home() {
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
       assistantMessage
     );
+  };
+
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!input.trim() || !user) return;
+    
+    const tempInput = input;
+    setInput("");
+    await sendMessage(tempInput);
+  };
+
+  const handleIceBreakerClick = async (iceBreaker: string) => {
+    setInput(iceBreaker); // Optional: show the text in the input briefly
+    await sendMessage(iceBreaker);
+    setInput(""); // Clear input after sending
   };
   
 
@@ -244,12 +263,12 @@ export default function Home() {
                 <p>Carregando mensagens...</p>
               </div>
             )}
-            {!isLoadingMessages && !messages && currentConversation && (
+            {!isLoadingMessages && (!messages || messages.length === 0) && currentConversation && (
               <div className="flex items-center justify-center flex-1 text-center">
                 <p>Este é o começo da sua conversa. <br/> Envie uma mensagem para começar.</p>
               </div>
             )}
-            {!currentConversation && (
+            {!currentConversation && (!messages || messages.length === 0) && (
                <div className="flex flex-col items-center justify-center flex-1 text-center h-full">
                 <div className="p-6 bg-secondary rounded-full mb-4">
                   <Sparkles className="w-12 h-12 text-primary" />
@@ -261,7 +280,22 @@ export default function Home() {
           </div>
         </ScrollArea>
         <div className="mt-auto">
-          <form onSubmit={handleSubmit} className="relative">
+          {(!messages || messages.length === 0) && (
+             <div className="mb-4 flex flex-col sm:flex-row gap-2 justify-center">
+                {iceBreakers.map((q) => (
+                  <Button
+                    key={q}
+                    variant="outline"
+                    className="w-full sm:w-auto"
+                    onClick={() => handleIceBreakerClick(q)}
+                    disabled={!user || isUserLoading}
+                  >
+                    {q}
+                  </Button>
+                ))}
+              </div>
+          )}
+          <form onSubmit={handleSubmit} className="relative" ref={formRef}>
             <Input
               value={input}
               onChange={handleInputChange}
