@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { casualChatResponse } from '@/ai/flows/casual-chat-response';
-import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { useUser } from '@/firebase';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -52,15 +51,15 @@ export default function VoiceChatPage() {
   };
 
   const stopRecognition = () => {
-    if (recognitionRef.current && status === 'listening') {
-      recognitionRef.current.stop();
-      // onend will handle status change to 'idle'
+    if (recognitionRef.current && (status === 'listening' || recognitionRef.current.recognizing)) {
+        recognitionRef.current.stop();
+        // onend will handle status change
     }
   };
   
   const sendMessage = async (text: string) => {
     if (!text.trim()) {
-        if (isMountedRef.current) startRecognition();
+        if (isMountedRef.current && status === 'idle') startRecognition();
         return;
     }
 
@@ -69,14 +68,14 @@ export default function VoiceChatPage() {
     const newUserMessage: Message = { role: 'user', text };
     
     setHistory(prev => [...prev, newUserMessage]);
-    setTranscript('');
     finalTranscriptRef.current = '';
+    setTranscript('');
 
     try {
         const currentHistory = [...history, newUserMessage];
         const aiHistory = currentHistory.map(h => ({ role: h.role, content: h.text }));
         
-        const { response: aiText } = await casualChatResponse({
+        const { response: aiText, audio: audioBase64 } = await casualChatResponse({
             message: text,
             history: aiHistory,
             userName: user?.displayName || undefined,
@@ -86,15 +85,13 @@ export default function VoiceChatPage() {
         const newAssistantMessage: Message = { role: 'assistant', text: aiText };
         setHistory(prev => [...prev, newAssistantMessage]);
         
-        if (isMuted) {
+        if (isMuted || !audioBase64) {
             startRecognition();
             return;
         }
         
-        const { audio: audioBase64 } = await textToSpeech({ text: aiText });
-        
         if (audioRef.current && isMountedRef.current) {
-            stopRecognition(); // Stop listening while Pinke is about to speak.
+            stopRecognition(); 
             setStatus('speaking');
             audioRef.current.src = audioBase64;
             audioRef.current.play();
@@ -180,6 +177,13 @@ export default function VoiceChatPage() {
                         title: 'Permissão negada',
                         description: 'Você precisa permitir o acesso ao microfone para usar o chat de voz.',
                     });
+                } else if (event.error !== 'no-speech') {
+                    // Ignore 'no-speech' which happens if you don't say anything
+                    toast({
+                        variant: 'destructive',
+                        title: 'Erro de Reconhecimento',
+                        description: `Ocorreu um erro: ${event.error}`,
+                    });
                 }
                 if (isMountedRef.current) setStatus('idle');
             };
@@ -233,9 +237,9 @@ export default function VoiceChatPage() {
 
     const handleAudioEnd = () => {
       if(isMountedRef.current) {
-        setStatus('idle');
         setTranscript('');
         finalTranscriptRef.current = '';
+        setStatus('idle');
         startRecognition();
       }
     };
@@ -253,7 +257,13 @@ export default function VoiceChatPage() {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
         if (status === 'speaking') {
-            startRecognition();
+            // Audio was manually stopped, so move to next state
+            if(isMountedRef.current) {
+                setTranscript('');
+                finalTranscriptRef.current = '';
+                setStatus('idle');
+                startRecognition();
+            }
         }
     }
     toast({

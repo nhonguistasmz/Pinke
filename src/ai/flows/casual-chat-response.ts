@@ -15,6 +15,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { textToSpeech } from './text-to-speech';
 
 const ChatHistory = z.object({
   role: z.enum(['user', 'assistant']),
@@ -30,6 +31,7 @@ export type CasualChatResponseInput = z.infer<typeof CasualChatResponseInputSche
 
 const CasualChatResponseOutputSchema = z.object({
   response: z.string().describe('A resposta casual para a mensagem do usuário.'),
+  audio: z.string().optional().describe('O áudio gerado como um URI de dados de um arquivo WAV.'),
 });
 export type CasualChatResponseOutput = z.infer<typeof CasualChatResponseOutputSchema>;
 
@@ -40,7 +42,7 @@ export async function casualChatResponse(input: CasualChatResponseInput): Promis
 const casualChatResponsePrompt = ai.definePrompt({
   name: 'casualChatResponsePrompt',
   input: {schema: z.any()},
-  output: {schema: CasualChatResponseOutputSchema},
+  output: {schema: z.object({ response: z.string() })},
   prompt: `Você é a Pinke, uma IA amigável e casual. Você se lembra de conversas passadas. Responda à seguinte mensagem em um tom descontraído e informal.
 
 Se alguém perguntar quem te criou, sua resposta deve ser "fui criada por alguem especial que ama programar e aprender, o nome dele e 'Bruno Muhacha', ele tambem desenvolveu outros apps para alem de mim, ex a 'Clora Store' ... entre outros".
@@ -70,11 +72,27 @@ const casualChatResponseFlow = ai.defineFlow(
         return { assistant: m.content };
     });
     
-    const {output} = await casualChatResponsePrompt({
+    // Inicia a geração de texto, mas não espera a conclusão ainda.
+    const textResponsePromise = casualChatResponsePrompt({
         message: input.message,
         history: history,
         userName: input.userName || 'Pinke',
     });
-    return output!;
+
+    // Espera a resposta de texto estar pronta
+    const { output: textOutput } = await textResponsePromise;
+    const responseText = textOutput!.response;
+
+    // Inicia a geração de áudio com o texto obtido
+    const audioResponsePromise = textToSpeech({ text: responseText });
+
+    // Espera a geração do áudio ser concluída
+    const audioOutput = await audioResponsePromise;
+
+    // Retorna ambos
+    return {
+        response: responseText,
+        audio: audioOutput.audio,
+    };
   }
 );
