@@ -44,6 +44,7 @@ export default function Home() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [conversationMode, setConversationMode] = useState<ConversationMode>('casual');
+  const [isThinking, setIsThinking] = useState(false);
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -151,6 +152,8 @@ export default function Home() {
 
   const sendMessage = async (messageContent: string) => {
     if ((!messageContent.trim() && !selectedFile) || !user) return;
+
+    setIsThinking(true);
   
     // TODO: Handle file upload and message creation with attachment
     if (selectedFile) {
@@ -161,7 +164,10 @@ export default function Home() {
         });
         setPreviewUrl(null);
         setSelectedFile(null);
-        if (!messageContent.trim()) return; // Don't send empty message if only file was there
+        if (!messageContent.trim()) {
+          setIsThinking(false);
+          return;
+        }
     }
 
     const userMessage: Message = {
@@ -185,6 +191,7 @@ export default function Home() {
         userName: userProfile?.name,
         mode: conversationMode,
       });
+      setIsThinking(false);
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
@@ -208,7 +215,10 @@ export default function Home() {
       setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid, mode: conversationMode });
     }
   
-    if (!conversationId) return;
+    if (!conversationId) {
+      setIsThinking(false);
+      return;
+    }
   
     // Add user message to Firestore
     await addDocumentNonBlocking(
@@ -237,6 +247,8 @@ export default function Home() {
       userName: userProfile?.name,
       mode: currentConversation?.mode || conversationMode,
     });
+    
+    setIsThinking(false);
   
     const assistantMessage: Omit<Message, "id"> = {
       role: "assistant",
@@ -331,7 +343,7 @@ export default function Home() {
         scrollContainer.scrollTop = scrollContainer.scrollHeight;
       }
     }
-  }, [messages]);
+  }, [messages, isThinking]);
   
 
   return (
@@ -381,17 +393,33 @@ export default function Home() {
                 )}
               </div>
             ))}
+             {isThinking && (
+              <div className="flex items-start gap-4">
+                <Avatar className="w-8 h-8">
+                  <AvatarFallback className="bg-primary/20 text-primary rounded-full">
+                    <Sparkles className="w-5 h-5" />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="bg-secondary text-secondary-foreground p-3 rounded-2xl max-w-lg shadow-md">
+                  <div className="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                </div>
+              </div>
+            )}
              {isLoadingMessages && !messages && (
               <div className="flex items-center justify-center flex-1">
                 <p>Carregando mensagens...</p>
               </div>
             )}
-            {!isLoadingMessages && (!messages || messages.length === 0) && currentConversation && (
+            {!isLoadingMessages && (!messages || messages.length === 0) && currentConversation && !isThinking && (
               <div className="flex items-center justify-center flex-1 text-center">
                 <p>Este é o começo da sua conversa. <br/> Envie uma mensagem para começar.</p>
               </div>
             )}
-            {!currentConversation && (!messages || messages.length === 0) && (
+            {!currentConversation && (!messages || messages.length === 0) && !isThinking && (
                <div className="flex flex-col items-center justify-center flex-1 text-center h-full">
                 <div className="p-6 bg-secondary rounded-full mb-4">
                   <Sparkles className="w-12 h-12 text-primary" />
@@ -404,7 +432,7 @@ export default function Home() {
         </ScrollArea>
       </div>
       <div className="p-4 pt-0">
-          {(!messages || messages.length === 0) && (
+          {(!messages || messages.length === 0) && !isThinking && (
              <div className="mb-4 flex flex-row gap-2 overflow-x-auto pb-2">
                 {iceBreakers.map((q) => (
                   <Button
@@ -440,7 +468,7 @@ export default function Home() {
                 variant="ghost"
                 className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 hover:bg-primary/10"
                 onClick={handleAttachmentClick}
-                disabled={!user || isUserLoading}
+                disabled={!user || isUserLoading || isThinking}
                 >
                 <Paperclip className="w-5 h-5 text-primary" />
                 <span className="sr-only">Anexar arquivo</span>
@@ -448,12 +476,12 @@ export default function Home() {
             <Input
               value={input}
               onChange={handleInputChange}
-              placeholder={isRecording ? "Ouvindo..." : "Digite sua mensagem..."}
+              placeholder={isRecording ? "Ouvindo..." : (isThinking ? "Pinke está pensando..." : "Digite sua mensagem...")}
               className="w-full h-12 pl-14 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 transition-shadow duration-300"
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
-              disabled={!user || isUserLoading}
+              disabled={!user || isUserLoading || isThinking}
             />
              <input
               type="file"
@@ -470,7 +498,7 @@ export default function Home() {
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
               onClick={handleVoiceClick}
-              disabled={!user || isUserLoading}
+              disabled={!user || isUserLoading || isThinking}
             >
               {(input.trim() || selectedFile) ? <Send className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </Button>
@@ -479,5 +507,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
