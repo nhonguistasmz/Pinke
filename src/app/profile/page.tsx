@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useAuth, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,7 +32,6 @@ interface UserProfileData {
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const storage = getStorage();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -75,21 +73,24 @@ export default function ProfilePage() {
 
     setIsUploading(true);
     try {
-      const storageRef = ref(storage, `profile-pictures/${user.uid}`);
-      await uploadBytes(storageRef, file);
-      const photoURL = await getDownloadURL(storageRef);
-
-      const userRef = doc(firestore, 'users', user.uid);
-      await setDocumentNonBlocking(userRef, { photoURL }, { merge: true });
-
-      toast({ title: 'Profile picture updated!' });
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        const photoURL = reader.result as string;
+        const userRef = doc(firestore, 'users', user.uid);
+        await setDocumentNonBlocking(userRef, { photoURL }, { merge: true });
+        toast({ title: 'Profile picture updated!' });
+        setIsUploading(false);
+      };
+      reader.onerror = (error) => {
+        throw error;
+      };
     } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Error uploading photo',
         description: error.message,
       });
-    } finally {
       setIsUploading(false);
     }
   };
