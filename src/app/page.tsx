@@ -14,11 +14,12 @@ import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } from "firebase/firestore";
 import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
+import { generateConversationTitle } from "@/ai/flows/generate-conversation-title";
 
 
 export default function Home() {
   const [input, setInput] = useState("");
-  const [glowColor, setGlowColor] = useState('hsl(var(--primary))');
+  const [glowColor, setGlowColor] = useState('hsl(310, 100%, 70%)');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const auth = useAuth();
@@ -57,7 +58,7 @@ export default function Home() {
     setInput("");
   
     let conversationId = currentConversation?.id;
-    const isNewConversation = !conversationId;
+    let isNewConversation = !conversationId;
   
     // Create a new conversation if one doesn't exist
     if (isNewConversation) {
@@ -87,10 +88,10 @@ export default function Home() {
       userMessage
     );
 
-    // If it's a new conversation, update it with a title from the first message
+    // If it's a new conversation, generate and update it with a title from the first message
     if (isNewConversation) {
+      const { title } = await generateConversationTitle({ message: tempInput });
       const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
-      const title = tempInput.substring(0, 30);
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
       // Update the current conversation in context with the new title
       setCurrentConversation({ id: conversationId, startTime: Timestamp.now(), userId: user.uid, title });
@@ -127,7 +128,9 @@ export default function Home() {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInput(e.target.value);
     const hue = Math.floor(Math.random() * 360);
-    setGlowColor(`hsl(${hue}, 100%, 70%)`);
+    const saturation = 100;
+    const lightness = 70;
+    setGlowColor(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
   }
 
   useEffect(() => {
@@ -171,6 +174,7 @@ export default function Home() {
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
                   } p-3 rounded-2xl max-w-lg shadow-md`}
+                  style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
                 >
                   <p>{message.content}</p>
                 </div>
