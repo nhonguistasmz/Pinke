@@ -6,7 +6,6 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { Message } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { SendHorizonal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ChatMessage } from './chat-message';
@@ -14,7 +13,7 @@ import { ZanayaAvatar } from './zanaya-avatar';
 
 function TypingIndicator() {
   return (
-    <div className="flex animate-in fade-in-0 items-end gap-3 justify-start">
+    <div className="flex animate-in fade-in-0 items-start gap-4 justify-start">
       <ZanayaAvatar className="h-8 w-8" />
       <div className="rounded-lg bg-card px-4 py-3 shadow-md">
         <div className="flex items-center justify-center gap-1.5">
@@ -83,12 +82,10 @@ export default function ZanayaChat() {
   };
 
   return (
-    <Card className="w-full max-w-2xl h-full max-h-[700px] flex flex-col shadow-2xl shadow-primary/10">
-      <CardHeader className="flex flex-row items-center gap-3 border-b">
+    <Card className="w-full h-full max-h-[80vh] flex flex-col shadow-2xl bg-card border-border">
+      <CardHeader className="flex flex-row items-center gap-4 border-b p-4">
         <ZanayaAvatar />
-        <div className="flex flex-col">
-          <CardTitle className="text-lg font-semibold">Zanaya AI</CardTitle>
-        </div>
+        <CardTitle className="text-xl font-bold tracking-tight">Zanaya AI</CardTitle>
       </CardHeader>
       <CardContent ref={scrollAreaRef} className="flex-1 overflow-y-auto p-6">
         <div className="space-y-6">
@@ -98,7 +95,7 @@ export default function ZanayaChat() {
           {isLoading && <TypingIndicator />}
         </div>
       </CardContent>
-      <CardFooter className="border-t p-4">
+      <CardFooter className="border-t p-4 bg-background">
         <form
           onSubmit={handleSubmit}
           className="flex w-full items-center gap-3"
@@ -107,7 +104,7 @@ export default function ZanayaChat() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Mande uma mensagem..."
-            className="flex-1"
+            className="flex-1 bg-input border-border focus:ring-ring focus:ring-2"
             disabled={isLoading}
             autoFocus
           />
@@ -116,6 +113,7 @@ export default function ZanayaChat() {
             size="icon"
             disabled={isLoading || !input.trim()}
             aria-label="Enviar mensagem"
+            className="bg-primary hover:bg-primary/90"
           >
             <SendHorizonal />
           </Button>

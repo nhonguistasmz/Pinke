@@ -7,17 +7,17 @@ export function ChatMessage({ message }: { message: Message }) {
   return (
     <div
       className={cn(
-        "flex animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-300 items-end gap-3",
+        "flex animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-300 items-start gap-4",
         isUser ? "justify-end" : "justify-start"
       )}
     >
       {!isUser && <ZanayaAvatar className="h-8 w-8 self-start" />}
       <div
         className={cn(
-          "max-w-xs rounded-lg px-4 py-3 text-sm shadow-md md:max-w-md lg:max-w-lg",
+          "max-w-2xl rounded-lg px-4 py-3 text-sm shadow-md",
           isUser
-            ? "rounded-br-none bg-primary text-primary-foreground"
-            : "rounded-bl-none bg-card text-card-foreground"
+            ? "bg-primary text-primary-foreground"
+            : "bg-card text-card-foreground"
         )}
       >
         <p className="whitespace-pre-wrap">{message.content}</p>
