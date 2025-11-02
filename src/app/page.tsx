@@ -220,7 +220,7 @@ export default function Home() {
         </div>
         <SidebarTrigger className="md:hidden" />
       </header>
-      <div className="flex-1 flex flex-col gap-4 p-4 overflow-hidden">
+      <div className="flex-1 flex flex-col gap-4 p-4">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="flex flex-col gap-4 pr-4">
             {(messages || []).map((message) => (
