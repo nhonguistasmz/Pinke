@@ -83,11 +83,17 @@
         "name": {
           "type": "string",
           "description": "The user's name."
+        },
+        "email": {
+            "type": "string",
+            "format": "email",
+            "description": "The user's email address."
         }
       },
       "required": [
         "id",
-        "name"
+        "name",
+        "email"
       ]
     }
   },

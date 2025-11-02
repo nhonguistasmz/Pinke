@@ -20,11 +20,14 @@ import {
 } from "@/components/ui/sidebar";
 import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { FirebaseClientProvider, useAuth } from "@/firebase";
+import { FirebaseClientProvider, useAuth, useDoc, useMemoFirebase } from "@/firebase";
 import { ConversationProvider, useConversations } from "@/lib/conversation-provider";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useUser } from "@/firebase/provider";
+import { useUser, useFirestore } from "@/firebase/provider";
 import { Button } from "@/components/ui/button";
+import Link from 'next/link';
+import { doc } from 'firebase/firestore';
+
 
 // Metadata is not supported in client components, so we comment it out.
 // export const metadata: Metadata = {
@@ -87,12 +90,20 @@ function UserProfile() {
 
   if (user && !user.isAnonymous) {
     return (
-      <SidebarMenuItem>
-        <SidebarMenuButton tooltip="Sign Out" onClick={handleLogout}>
-          <LogOut />
-          <span>Sign Out</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
+      <>
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Profile" onClick={() => router.push('/profile')}>
+            <UserCircle />
+            <span>Profile</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Sign Out" onClick={handleLogout}>
+            <LogOut />
+            <span>Sign Out</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </>
     );
   }
 
@@ -100,23 +111,59 @@ function UserProfile() {
     <SidebarMenuItem>
       <SidebarMenuButton tooltip="Profile" onClick={handleLogin}>
         <UserCircle />
-        <span>Profile</span>
+        <span>Login / Sign Up</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
 }
 
+function UserAvatar() {
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
 
-function RootLayout({
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: userData } = useDoc<{ name: string }>(userDocRef);
+
+  if (isUserLoading) {
+    return (
+      <Avatar>
+        <AvatarFallback>
+          <Sparkles />
+        </AvatarFallback>
+      </Avatar>
+    );
+  }
+  
+  return (
+    <Avatar>
+      <AvatarFallback>
+        {userData?.name ? userData.name.charAt(0).toUpperCase() : <Sparkles />}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+
+function MainLayout({
   children,
+  theme,
+  toggleTheme,
 }: Readonly<{
   children: React.ReactNode;
+  theme: "dark" | "light";
+  toggleTheme: () => void;
 }>) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-
-  const toggleTheme = () => {
-    setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
-  };
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+  const { data: userData } = useDoc<{ name: string }>(userDocRef);
 
   return (
     <html lang="en" className={theme} suppressHydrationWarning>
@@ -135,51 +182,66 @@ function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <FirebaseClientProvider>
-          <ConversationProvider>
-            <SidebarProvider>
-              <Sidebar>
-                <SidebarHeader>
-                  <div className="p-2 flex items-center gap-2">
-                    <Avatar>
-                      <AvatarFallback>
-                        <Sparkles />
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col">
-                      <span className="text-lg font-semibold tracking-tight">
-                        Pinke
-                      </span>
-                    </div>
+        <SidebarProvider>
+          <Sidebar>
+            <SidebarHeader>
+              <Link href="/profile" className="p-2 flex items-center gap-2 text-foreground hover:no-underline">
+                  <UserAvatar />
+                  <div className="flex flex-col">
+                    <span className="text-lg font-semibold tracking-tight">
+                      {userData?.name || 'Pinke'}
+                    </span>
                   </div>
-                </SidebarHeader>
-                <SidebarContent>
-                  <ConversationsList />
-                </SidebarContent>
-                <SidebarFooter className="flex-col !items-stretch">
-                  <SidebarMenu>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        tooltip="Toggle Theme"
-                        onClick={toggleTheme}
-                      >
-                        {theme === "dark" ? <Sun /> : <Moon />}
-                        <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <UserProfile />
-                  </SidebarMenu>
-                </SidebarFooter>
-              </Sidebar>
-              <SidebarInset>{children}</SidebarInset>
-            </SidebarProvider>
-          </ConversationProvider>
-        </FirebaseClientProvider>
+              </Link>
+            </SidebarHeader>
+            <SidebarContent>
+              <ConversationsList />
+            </SidebarContent>
+            <SidebarFooter className="flex-col !items-stretch">
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Toggle Theme"
+                    onClick={toggleTheme}
+                  >
+                    {theme === "dark" ? <Sun /> : <Moon />}
+                    <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <UserProfile />
+              </SidebarMenu>
+            </SidebarFooter>
+          </Sidebar>
+          <SidebarInset>{children}</SidebarInset>
+        </SidebarProvider>
         <Toaster />
       </body>
     </html>
   );
 }
 
-// Since we are using client component, we need to export it as default
+
+function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  const toggleTheme = () => {
+    setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
+  };
+
+  return (
+    <FirebaseClientProvider>
+      <ConversationProvider>
+        <MainLayout theme={theme} toggleTheme={toggleTheme}>
+          {children}
+        </MainLayout>
+      </ConversationProvider>
+    </FirebaseClientProvider>
+  );
+}
+
+
 export default RootLayout;
