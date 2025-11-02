@@ -20,7 +20,7 @@ const TextToSpeechInputSchema = z.object({
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
 const TextToSpeechOutputSchema = z.object({
-  audio: z.string().describe('O áudio gerado como uma string base64 de um arquivo WAV.'),
+  audio: z.string().describe('O áudio gerado como um URI de dados de um arquivo WAV.'),
 });
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
@@ -41,7 +41,7 @@ async function toWav(
         bitDepth: sampleWidth * 8,
       });
   
-      let bufs = [] as any[];
+      const bufs: Buffer[] = [];
       writer.on('error', reject);
       writer.on('data', function (d) {
         bufs.push(d);
@@ -75,7 +75,7 @@ const textToSpeechFlow = ai.defineFlow(
         prompt: text,
       });
 
-      if (!media) {
+      if (!media || !media.url) {
         throw new Error('Nenhuma mídia retornada do modelo TTS.');
       }
 
