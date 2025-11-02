@@ -26,14 +26,14 @@ export default function LoginPage() {
     setError(null);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      toast({ title: 'Login successful!' });
+      toast({ title: 'Login bem-sucedido!' });
       router.push('/');
     } catch (err: any) {
       setError(err.message);
       toast({
         variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: err.message,
+        title: 'Ops! Algo deu errado.',
+        description: 'Não foi possível fazer o login. Verifique seu e-mail e senha.',
       });
     } finally {
       setIsLoading(false);
@@ -44,24 +44,24 @@ export default function LoginPage() {
     <div className="flex items-center justify-center min-h-screen bg-background">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>Enter your email below to login to your account.</CardDescription>
+          <CardTitle className="text-2xl">Entrar</CardTitle>
+          <CardDescription>Digite seu e-mail abaixo para entrar em sua conta.</CardDescription>
         </CardHeader>
         <form onSubmit={handleLogin}>
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">E-mail</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="m@example.com"
+                placeholder="m@exemplo.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Senha</Label>
               <Input
                 id="password"
                 type="password"
@@ -73,13 +73,13 @@ export default function LoginPage() {
           </CardContent>
           <CardFooter className="flex flex-col">
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Signing In...' : 'Sign In'}
+              {isLoading ? 'Entrando...' : 'Entrar'}
             </Button>
             {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
             <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{' '}
+              Não tem uma conta?{' '}
               <Link href="/signup" className="underline">
-                Sign up
+                Cadastre-se
               </Link>
             </div>
           </CardFooter>

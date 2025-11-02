@@ -1,10 +1,10 @@
 'use server';
 
 /**
- * @fileOverview This file defines a Genkit flow for generating casual chat responses.
+ * @fileOverview Este arquivo define um fluxo Genkit para gerar respostas de bate-papo casuais.
  *
- * The flow takes a user's message as input and returns a casual, informal response.
- * It uses a prompt to generate responses similar to "Fala ai chefia" or "Oq voce quer?".
+ * O fluxo recebe a mensagem de um usuário como entrada e retorna uma resposta casual e informal.
+ * Ele usa um prompt para gerar respostas semelhantes a "Fala ai chefia" ou "Oq voce quer?".
  *
  * @exports {
  *   casualChatResponse,
@@ -22,13 +22,13 @@ const ChatHistory = z.object({
 });
 
 const CasualChatResponseInputSchema = z.object({
-  message: z.string().describe('The user message to respond to.'),
-  history: z.array(ChatHistory).optional().describe('The previous chat messages.'),
+  message: z.string().describe('A mensagem do usuário para responder.'),
+  history: z.array(ChatHistory).optional().describe('As mensagens de bate-papo anteriores.'),
 });
 export type CasualChatResponseInput = z.infer<typeof CasualChatResponseInputSchema>;
 
 const CasualChatResponseOutputSchema = z.object({
-  response: z.string().describe('The casual response to the user message.'),
+  response: z.string().describe('A resposta casual para a mensagem do usuário.'),
 });
 export type CasualChatResponseOutput = z.infer<typeof CasualChatResponseOutputSchema>;
 
@@ -40,19 +40,19 @@ const casualChatResponsePrompt = ai.definePrompt({
   name: 'casualChatResponsePrompt',
   input: {schema: z.any()},
   output: {schema: CasualChatResponseOutputSchema},
-  prompt: `You are Pinke, a friendly and casual AI. You remember past conversations. Respond to the following message in a relaxed and informal tone.
+  prompt: `Você é a Pinke, uma IA amigável e casual. Você se lembra de conversas passadas. Responda à seguinte mensagem em um tom descontraído e informal.
 
 {{#if history}}
-Conversation History:
+Histórico da Conversa:
 {{#each history}}
-{{#if user}}User: {{user}}{{/if}}
+{{#if user}}Usuário: {{user}}{{/if}}
 {{#if assistant}}Pinke: {{assistant}}{{/if}}
 {{/each}}
 {{/if}}
 
-Current Message: {{{message}}}
+Mensagem Atual: {{{message}}}
 
-Response:`,
+Resposta:`,
 });
 
 const casualChatResponseFlow = ai.defineFlow(

@@ -17,7 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, ArrowLeft } from 'lucide-react';
 
 const profileSchema = z.object({
-  name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
+  name: z.string().min(2, { message: 'O nome deve ter pelo menos 2 caracteres.' }),
   email: z.string().email().optional(),
 });
 
@@ -90,8 +90,8 @@ export default function ProfilePage() {
             setIsUploading(false);
             toast({
               variant: 'destructive',
-              title: 'Error processing image',
-              description: 'Could not get canvas context.',
+              title: 'Erro ao processar imagem',
+              description: 'Não foi possível obter o contexto do canvas.',
             });
             return;
           }
@@ -110,15 +110,15 @@ export default function ProfilePage() {
           const userRef = doc(firestore, 'users', user.uid);
           await setDocumentNonBlocking(userRef, { photoURL: resizedPhotoURL }, { merge: true });
           
-          toast({ title: 'Profile picture updated!' });
+          toast({ title: 'Foto de perfil atualizada!' });
           setIsUploading(false);
         };
         img.onerror = () => {
           setIsUploading(false);
           toast({
             variant: 'destructive',
-            title: 'Error loading image',
-            description: 'The selected file could not be loaded as an image.',
+            title: 'Erro ao carregar imagem',
+            description: 'O arquivo selecionado não pôde ser carregado como uma imagem.',
           });
         };
       };
@@ -128,7 +128,7 @@ export default function ProfilePage() {
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'Error uploading photo',
+        title: 'Erro ao enviar foto',
         description: error.message,
       });
       setIsUploading(false);
@@ -143,11 +143,11 @@ export default function ProfilePage() {
     try {
       const userRef = doc(firestore, 'users', user.uid);
       await setDocumentNonBlocking(userRef, { name: data.name }, { merge: true });
-      toast({ title: 'Profile updated successfully!' });
+      toast({ title: 'Perfil atualizado com sucesso!' });
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'Error updating profile',
+        title: 'Erro ao atualizar perfil',
         description: error.message,
       });
     } finally {
@@ -161,7 +161,7 @@ export default function ProfilePage() {
   };
 
   if (isUserLoading || isProfileLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 
   if (!user) {
@@ -173,8 +173,8 @@ export default function ProfilePage() {
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Your Profile</CardTitle>
-          <CardDescription>Update your profile information.</CardDescription>
+          <CardTitle className="text-2xl">Seu Perfil</CardTitle>
+          <CardDescription>Atualize suas informações de perfil.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
             <div className="flex flex-col items-center gap-4">
@@ -203,7 +203,7 @@ export default function ProfilePage() {
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Nome</Label>
               <Input
                 id="name"
                 type="text"
@@ -213,7 +213,7 @@ export default function ProfilePage() {
               {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">E-mail</Label>
               <Input
                 id="email"
                 type="email"
@@ -222,16 +222,16 @@ export default function ProfilePage() {
               />
             </div>
             <Button type="submit" className="w-full" disabled={isLoading || isUploading}>
-              {isLoading ? 'Saving...' : 'Save Changes'}
+              {isLoading ? 'Salvando...' : 'Salvar Alterações'}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4">
            <Button variant="ghost" className="w-full" onClick={() => router.push('/')}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Chat
+            <ArrowLeft className="mr-2 h-4 w-4" /> Voltar ao Chat
           </Button>
           <Button variant="outline" className="w-full" onClick={handleLogout}>
-            Sign Out
+            Sair
           </Button>
         </CardFooter>
       </Card>

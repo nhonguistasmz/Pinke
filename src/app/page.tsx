@@ -241,12 +241,12 @@ export default function Home() {
             ))}
              {isLoadingMessages && !messages && (
               <div className="flex items-center justify-center flex-1">
-                <p>Loading messages...</p>
+                <p>Carregando mensagens...</p>
               </div>
             )}
             {!isLoadingMessages && !messages && currentConversation && (
               <div className="flex items-center justify-center flex-1 text-center">
-                <p>This is the beginning of your conversation. <br/> Send a message to start.</p>
+                <p>Este é o começo da sua conversa. <br/> Envie uma mensagem para começar.</p>
               </div>
             )}
             {!currentConversation && (
@@ -254,8 +254,8 @@ export default function Home() {
                 <div className="p-6 bg-secondary rounded-full mb-4">
                   <Sparkles className="w-12 h-12 text-primary" />
                 </div>
-                <h2 className="text-2xl font-bold">Hello! I'm Pinke.</h2>
-                <p className="text-muted-foreground">Start a new conversation or select one from the sidebar.</p>
+                <h2 className="text-2xl font-bold">Olá! Eu sou a Pinke.</h2>
+                <p className="text-muted-foreground">Inicie uma nova conversa ou selecione uma na barra lateral.</p>
               </div>
             )}
           </div>

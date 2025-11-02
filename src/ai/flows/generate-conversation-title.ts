@@ -1,25 +1,25 @@
 'use server';
 /**
- * @fileOverview Defines a Genkit flow for generating a concise and relevant title for a new conversation.
+ * @fileOverview Define um fluxo Genkit para gerar um título conciso e relevante para uma nova conversa.
  *
- * This file exports:
- * - generateConversationTitle: The main function to call the title generation flow.
- * - GenerateConversationTitleInput: The Zod schema for the input.
- * - GenerateConversationTitleOutput: The Zod schema for the output.
+ * Este arquivo exporta:
+ * - generateConversationTitle: A função principal para chamar o fluxo de geração de título.
+ * - GenerateConversationTitleInput: O esquema Zod para a entrada.
+ * - GenerateConversationTitleOutput: O esquema Zod para a saída.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateConversationTitleInputSchema = z.object({
-  message: z.string().describe('The first message of a new conversation.'),
+  message: z.string().describe('A primeira mensagem de uma nova conversa.'),
 });
 export type GenerateConversationTitleInput = z.infer<typeof GenerateConversationTitleInputSchema>;
 
 const GenerateConversationTitleOutputSchema = z.object({
   title: z
     .string()
-    .describe('A short, descriptive title for the conversation, between 2 and 4 words.'),
+    .describe('Um título curto e descritivo para a conversa, entre 2 e 4 palavras.'),
 });
 export type GenerateConversationTitleOutput = z.infer<typeof GenerateConversationTitleOutputSchema>;
 
@@ -33,19 +33,19 @@ const generateTitlePrompt = ai.definePrompt({
   name: 'generateTitlePrompt',
   input: {schema: GenerateConversationTitleInputSchema},
   output: {schema: GenerateConversationTitleOutputSchema},
-  prompt: `You are an expert in summarizing conversations. Based on the first message of a new chat, generate a short, descriptive title of 2 to 4 words.
+  prompt: `Você é um especialista em resumir conversas. Com base na primeira mensagem de um novo bate-papo, gere um título curto e descritivo de 2 a 4 palavras.
 
-Example:
-Message: "oi, tudo bem? queria saber como o tempo estará amanhã"
-Title: "Previsão do Tempo Amanhã"
+Exemplo:
+Mensagem: "oi, tudo bem? queria saber como o tempo estará amanhã"
+Título: "Previsão do Tempo Amanhã"
 
-Message: "pode me ajudar a escrever um poema sobre a lua?"
-Title: "Poema Sobre a Lua"
+Mensagem: "pode me ajudar a escrever um poema sobre a lua?"
+Título: "Poema Sobre a Lua"
 
-Message: "olá"
-Title: "Cumprimento Amigável"
+Mensagem: "olá"
+Título: "Cumprimento Amigável"
 
-Message: {{{message}}}
+Mensagem: {{{message}}}
 `,
 });
 

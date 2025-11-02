@@ -42,9 +42,9 @@ function ConversationsList() {
   if (user?.isAnonymous) {
     return (
       <SidebarMenuItem>
-        <SidebarMenuButton tooltip="New Chat" onClick={startNewConversation}>
+        <SidebarMenuButton tooltip="Novo Chat" onClick={startNewConversation}>
           <PlusSquare />
-          <span>New Chat</span>
+          <span>Novo Chat</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     );
@@ -53,9 +53,9 @@ function ConversationsList() {
   return (
     <>
       <SidebarMenuItem>
-        <SidebarMenuButton tooltip="New Chat" onClick={startNewConversation}>
+        <SidebarMenuButton tooltip="Novo Chat" onClick={startNewConversation}>
           <PlusSquare />
-          <span>New Chat</span>
+          <span>Novo Chat</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
 
@@ -65,7 +65,7 @@ function ConversationsList() {
           {conversations.map((conv) => (
             <SidebarMenuItem key={conv.id}>
               <SidebarMenuButton
-                tooltip="View Chat"
+                tooltip="Ver Chat"
                 isActive={currentConversation?.id === conv.id}
                 onClick={() => setCurrentConversation(conv)}
               >
@@ -104,15 +104,15 @@ function UserProfile() {
     return (
       <>
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Profile" onClick={() => router.push('/profile')}>
+          <SidebarMenuButton tooltip="Perfil" onClick={() => router.push('/profile')}>
             <UserCircle />
-            <span>Profile</span>
+            <span>Perfil</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Sign Out" onClick={handleLogout}>
+          <SidebarMenuButton tooltip="Sair" onClick={handleLogout}>
             <LogOut />
-            <span>Sign Out</span>
+            <span>Sair</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </>
@@ -121,9 +121,9 @@ function UserProfile() {
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton tooltip="Profile" onClick={handleLogin}>
+      <SidebarMenuButton tooltip="Perfil" onClick={handleLogin}>
         <UserCircle />
-        <span>Login / Sign Up</span>
+        <span>Entrar / Cadastrar</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -198,10 +198,10 @@ function MainLayout({
   };
 
   return (
-    <html lang="en" className={theme} suppressHydrationWarning>
+    <html lang="pt" className={theme} suppressHydrationWarning>
       <head>
         <title>Pinke AI</title>
-        <meta name="description" content="A friendly and casual AI assistant." />
+        <meta name="description" content="Uma assistente de IA amigável e casual." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -233,11 +233,11 @@ function MainLayout({
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    tooltip="Toggle Theme"
+                    tooltip="Alternar Tema"
                     onClick={toggleTheme}
                   >
                     {theme === "dark" ? <Sun /> : <Moon />}
-                    <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+                    <span>{theme === "dark" ? "Modo Claro" : "Modo Escuro"}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <UserProfile />

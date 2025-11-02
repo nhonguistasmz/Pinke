@@ -26,10 +26,10 @@ export default function SignupPage() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name) {
-        setError('Please enter your name.');
+        setError('Por favor, insira seu nome.');
         toast({
             variant: 'destructive',
-            title: 'Name is required.',
+            title: 'O nome é obrigatório.',
         });
         return;
     }
@@ -47,14 +47,14 @@ export default function SignupPage() {
         email: user.email
       }, {});
 
-      toast({ title: 'Account created successfully!' });
+      toast({ title: 'Conta criada com sucesso!' });
       router.push('/');
     } catch (err: any) {
       setError(err.message);
       toast({
         variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: err.message,
+        title: 'Ops! Algo deu errado.',
+        description: 'Não foi possível criar a conta. Verifique os dados e tente novamente.',
       });
     } finally {
       setIsLoading(false);
@@ -65,35 +65,35 @@ export default function SignupPage() {
     <div className="flex items-center justify-center min-h-screen bg-background">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Sign Up</CardTitle>
-          <CardDescription>Enter your information to create an account.</CardDescription>
+          <CardTitle className="text-2xl">Cadastrar</CardTitle>
+          <CardDescription>Insira suas informações para criar uma conta.</CardDescription>
         </CardHeader>
         <form onSubmit={handleSignup}>
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Nome</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Your Name"
+                placeholder="Seu Nome"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">E-mail</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="m@example.com"
+                placeholder="m@exemplo.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Senha</Label>
               <Input
                 id="password"
                 type="password"
@@ -105,13 +105,13 @@ export default function SignupPage() {
           </CardContent>
           <CardFooter className="flex flex-col">
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Creating Account...' : 'Create Account'}
+              {isLoading ? 'Criando Conta...' : 'Criar Conta'}
             </Button>
             {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
             <div className="mt-4 text-center text-sm">
-              Already have an account?{' '}
+              Já tem uma conta?{' '}
               <Link href="/login" className="underline">
-                Login
+                Entrar
               </Link>
             </div>
           </CardFooter>
