@@ -58,7 +58,7 @@ export default function Home() {
     <div className="flex flex-col h-screen bg-background">
       <header className="p-4 border-b border-border flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Chat</h1>
+          <h1 className="text-2xl font-bold text-foreground">Pinke</h1>
           <p className="text-sm text-muted-foreground">Converse com a Pinke AI</p>
         </div>
       </header>
