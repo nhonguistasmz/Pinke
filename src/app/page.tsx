@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
-import { useAuth, useCollection, useMemoFirebase } from "@/firebase";
+import { useAuth, useCollection, useMemoFirebase, useDoc } from "@/firebase";
 import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } from "firebase/firestore";
@@ -17,6 +17,11 @@ import { useConversations } from "@/lib/conversation-provider";
 import { generateConversationTitle } from "@/ai/flows/generate-conversation-title";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
+interface UserProfileData {
+  name: string;
+  email: string;
+  photoURL?: string;
+}
 
 export default function Home() {
   const [input, setInput] = useState("");
@@ -27,6 +32,13 @@ export default function Home() {
   const firestore = getFirestore();
   const { user, isUserLoading } = useUser();
   const { currentConversation, setCurrentConversation } = useConversations();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: userProfile } = useDoc<UserProfileData>(userDocRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -183,10 +195,10 @@ export default function Home() {
                 {message.role === "user" && (
                   <Avatar className="w-8 h-8">
                     <AvatarImage
-                      src="https://github.com/shadcn.png"
-                      alt="User"
+                      src={userProfile?.photoURL}
+                      alt={userProfile?.name}
                     />
-                    <AvatarFallback>U</AvatarFallback>
+                    <AvatarFallback>{userProfile?.name ? userProfile.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                   </Avatar>
                 )}
               </div>
