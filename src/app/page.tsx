@@ -9,8 +9,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
-import { useAuth, useCollection, useMemoFirebase, useDoc } from "@/firebase";
-import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useAuth, useCollection, useMemoFirebase, useDoc, setDocumentNonBlocking } from "@/firebase";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } from "firebase/firestore";
 import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
@@ -79,9 +79,17 @@ export default function Home() {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-        signInAnonymously(auth);
+        signInAnonymously(auth).then(userCredential => {
+            const user = userCredential.user;
+            const userDocRef = doc(firestore, 'users', user.uid);
+            setDocumentNonBlocking(userDocRef, {
+                id: user.uid,
+                name: "Anônimo",
+                email: "anonimo@example.com"
+            }, { merge: true });
+        });
     }
-  }, [isUserLoading, user, auth]);
+  }, [isUserLoading, user, auth, firestore]);
   
   useEffect(() => {
     const interval = setInterval(() => {
@@ -583,5 +591,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
