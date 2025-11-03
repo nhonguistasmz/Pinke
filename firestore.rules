@@ -14,21 +14,29 @@ service cloud.firestore {
       return isOwner(userId) && resource != null;
     }
 
+    function isAdmin() {
+      // Allow access if the user is the specific admin user.
+      // This is based on the admin's email. For this to work, you must ensure
+      // that the rules have access to the user's token.
+      return request.auth.token.email == 'brunomuhacha97@gmail.com';
+    }
+
     /**
      * @description Manages access to user profiles.
      * @path /users/{userId}
      * @allow (create) - Authenticated user with ID matching the document ID can create their profile.
      * @allow (get, update, delete) - Authenticated user with ID matching the document ID can read, update, or delete their profile.
+     * @allow (list) - Admin user can list all user profiles.
      * @deny (create) - Authenticated user attempts to create a profile with a different ID.
      * @deny (get, update, delete) - Authenticated user attempts to read, update, or delete another user's profile.
-     * @principle Enforces document ownership for all operations.
+     * @principle Enforces document ownership for all operations, with admin override for listing.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Listing users is not permitted.
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin(); // Only admin can list users.
       allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isOwner(userId); // Allow owner to update their own document
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isExistingOwner(userId) || isAdmin();
     }
 
     /**

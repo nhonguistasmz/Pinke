@@ -17,7 +17,7 @@ import {
   useSidebar,
   SidebarMenu,
 } from "@/components/ui/sidebar";
-import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic, Volume2, VolumeX, ImageIcon } from "lucide-react";
+import { Home, PlusSquare, Download, Settings, Sparkles, UserCircle, Sun, Moon, MessageSquare, LogOut, Trash2, Mic, Volume2, VolumeX, ImageIcon, Shield } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { useConversations } from "@/lib/conversation-provider";
@@ -36,6 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useAdmin } from "@/hooks/useAdmin";
 
 function ConversationsList() {
   const { conversations, setCurrentConversation, currentConversation, startNewConversation } = useConversations();
@@ -156,6 +157,7 @@ function ConversationsList() {
 
 function UserProfile() {
   const { user, isUserLoading } = useUser();
+  const { isAdmin } = useAdmin();
   const auth = useAuth();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -183,6 +185,14 @@ function UserProfile() {
   if (user && !user.isAnonymous) {
     return (
       <>
+        {isAdmin && (
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Admin" onClick={() => handleNavigation('/admin')}>
+              <Shield />
+              <span>Admin</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )}
         <SidebarMenuItem>
           <SidebarMenuButton tooltip="Perfil" onClick={() => handleNavigation('/profile')}>
             <UserCircle />
