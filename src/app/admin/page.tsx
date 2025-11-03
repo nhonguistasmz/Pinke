@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAdmin } from '@/hooks/useAdmin';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -24,7 +24,11 @@ export default function AdminPage() {
   const { isAdmin, isUserLoading } = useAdmin();
   const firestore = useFirestore();
 
-  const usersQuery = isAdmin ? collection(firestore, 'users') : null;
+  const usersQuery = useMemoFirebase(() => {
+    if (!isAdmin || !firestore) return null;
+    return collection(firestore, 'users');
+  }, [isAdmin, firestore]);
+
   const { data: users, isLoading: isLoadingUsers } = useCollection<UserProfile>(usersQuery);
 
   useEffect(() => {
