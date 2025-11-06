@@ -410,22 +410,19 @@ export default function Home() {
   return (
     <>
       <header className="p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
-        <div className={`flex-1 flex items-center ${isMobile ? 'justify-center' : 'justify-start'}`}>
-          <div className={`${isMobile ? 'text-center' : 'text-left'}`}>
-              <motion.h1
-                className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
-                animate={{
-                  textShadow: [`0 0 10px ${titleGlowColor}`, `0 0 25px ${titleGlowColor}`],
-                }}
-                transition={{ duration: 1.2, repeat: Infinity, repeatType: "mirror" }}
-              >
-                Pinke
-              </motion.h1>
-          </div>
+        <div className="flex-1">
+          <motion.h1
+            className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
+            animate={{
+              textShadow: [`0 0 10px ${titleGlowColor}`, `0 0 25px ${titleGlowColor}`],
+            }}
+            transition={{ duration: 1.2, repeat: Infinity, repeatType: "mirror" }}
+          >
+            Pinke
+          </motion.h1>
         </div>
-
         <div className="flex items-center gap-4">
-            <p className="text-sm text-muted-foreground italic hidden md:block">Converse com a IA que brilha com você 🌌</p>
+          <p className="text-sm text-muted-foreground italic hidden md:block">Converse com a IA que brilha com você 🌌</p>
         </div>
       </header>
 
