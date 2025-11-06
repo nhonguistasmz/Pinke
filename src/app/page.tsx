@@ -197,7 +197,9 @@ export default function Home() {
       // If there is no text content, use the filename as the content.
       // This gives the AI context about the file.
       if (!finalMessageContent.trim()) {
-        finalMessageContent = `Analise este arquivo: ${file.name}`;
+        finalMessageContent = `O usuário anexou um arquivo chamado '${file.name}'. Descreva o conteúdo do arquivo se precisar de ajuda para analisá-lo.`;
+      } else {
+        finalMessageContent += ` (Anexo: ${file.name})`;
       }
     }
 

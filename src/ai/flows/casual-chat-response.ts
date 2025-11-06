@@ -16,6 +16,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { generateDocument } from './generate-document';
 
 const ChatHistory = z.object({
   role: z.enum(['user', 'assistant']),
@@ -41,6 +42,16 @@ export type CasualChatResponseOutput = z.infer<typeof CasualChatResponseOutputSc
 export async function casualChatResponse(input: CasualChatResponseInput): Promise<CasualChatResponseOutput> {
   return casualChatResponseFlow(input);
 }
+
+const intentDetectionPrompt = ai.definePrompt({
+    name: 'intentDetectionPrompt',
+    input: { schema: z.object({ message: z.string() }) },
+    output: { schema: z.object({ intent: z.enum(['gerar_documento', 'conversa_casual']) }) },
+    prompt: `Analise a seguinte mensagem do usuário e determine sua intenção. Responda com 'gerar_documento' se o usuário estiver pedindo para criar, escrever, gerar ou fazer um documento, relatório, artigo, texto, resumo, etc. Caso contrário, responda 'conversa_casual'.
+
+Mensagem: "{{message}}"
+Intenção:`,
+});
 
 const casualChatResponsePrompt = ai.definePrompt({
   name: 'casualChatResponsePrompt',
@@ -104,7 +115,17 @@ const casualChatResponseFlow = ai.defineFlow(
     outputSchema: CasualChatResponseOutputSchema,
   },
   async input => {
-    // Exclude the last message (the current one) from the history passed to the prompt
+    // 1. Detect Intent
+    const { output: intentResult } = await intentDetectionPrompt({ message: input.message });
+    const intent = intentResult?.intent;
+
+    // 2. Route based on intent
+    if (intent === 'gerar_documento') {
+      const { document } = await generateDocument({ prompt: input.message });
+      return { response: document };
+    }
+
+    // Default to casual chat
     const historyPayload = (input.history || []).slice(0, -1).map(m => {
         if (m.role === 'user') return { user: m.content };
         return { assistant: m.content };
