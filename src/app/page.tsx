@@ -15,7 +15,6 @@ import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } fro
 import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
 import { generateConversationTitle } from "@/ai/flows/generate-conversation-title";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -399,7 +398,7 @@ export default function Home() {
   
 
   return (
-    <div className="flex flex-col h-screen bg-gradient-to-b from-background via-background/90 to-background/60 relative overflow-hidden">
+    <>
       <header className="p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
         <motion.h1
           className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
@@ -412,7 +411,6 @@ export default function Home() {
         </motion.h1>
         <div className="flex items-center gap-4">
             <p className="text-sm text-muted-foreground italic hidden md:block">Converse com a IA que brilha com você 🌌</p>
-            <SidebarTrigger className="md:hidden" />
         </div>
       </header>
 
@@ -596,6 +594,7 @@ export default function Home() {
             </motion.button>
           </form>
         </div>
-    </div>
+    </>
   );
 }
+
