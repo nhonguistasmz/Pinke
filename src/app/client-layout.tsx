@@ -143,7 +143,7 @@ interface UserData {
 
 function MainLayout({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
-  const [titleGlowColor, setTitleGlowColor] = useState('hsl(280, 100%, 60%)');
+  
   const { user } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
@@ -160,13 +160,20 @@ function MainLayout({ children }: { children: React.ReactNode }) {
   const { data: userData } = useDoc<UserData>(userDocRef);
 
   useEffect(() => {
-    const userTheme = userData?.theme;
-    if (typeof window !== 'undefined') {
-        const initialTheme = userTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    if (userData?.theme) {
+        const initialTheme = userData.theme;
+        setTheme(initialTheme);
+        document.documentElement.className = initialTheme;
+    } else if (typeof window !== 'undefined') {
+        const initialTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         setTheme(initialTheme);
         document.documentElement.className = initialTheme;
     }
   }, [userData?.theme]);
+
+  if (!theme) {
+    return null; // or a loading spinner
+  }
 
   const toggleTheme = () => {
     setTheme(prevTheme => {
@@ -179,30 +186,16 @@ function MainLayout({ children }: { children: React.ReactNode }) {
     });
   };
 
-  useEffect(() => {
-    const glowInterval = setInterval(() => {
-      const hue = Math.floor(Math.random() * 360);
-      setTitleGlowColor(`hsl(${hue}, 100%, 60%)`);
-    }, 2000);
-    return () => clearInterval(glowInterval);
-  }, []);
-
   const handleLogout = () => {
     auth.signOut();
     router.push('/');
   };
-
-  if (!theme) {
-    return null; // or a loading spinner
-  }
 
   const SidebarContent = () => (
     <>
       <div className="p-5 border-b border-border/30">
         <motion.h2
           className="text-xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
-          animate={{ textShadow: [`0 0 8px ${titleGlowColor}`, `0 0 20px ${titleGlowColor}`] }}
-          transition={{ duration: 1.2, repeat: Infinity, repeatType: 'mirror' }}
         >
           Conversas
         </motion.h2>
@@ -256,7 +249,7 @@ function MainLayout({ children }: { children: React.ReactNode }) {
       {isMobile ? (
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="absolute top-4 left-4 z-20">
+            <Button variant="ghost" size="icon" className="absolute top-4 right-4 z-20">
               <PanelLeft />
             </Button>
           </SheetTrigger>

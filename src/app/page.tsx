@@ -392,9 +392,9 @@ export default function Home() {
   };
 
   useEffect(() => {
-    const scrollContainer = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
-    if (scrollContainer) {
-      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    const scrollViewport = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+    if (scrollViewport) {
+      scrollViewport.scrollTop = scrollViewport.scrollHeight;
     }
   }, [messages, isThinking]);
   
@@ -402,9 +402,8 @@ export default function Home() {
   return (
     <>
       <header className="p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
-        <div className={isMobile ? 'w-10' : ''}></div>
         <motion.h1
-          className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 text-center flex-1"
+          className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
           animate={{
             textShadow: [`0 0 10px ${titleGlowColor}`, `0 0 25px ${titleGlowColor}`],
           }}
@@ -412,7 +411,7 @@ export default function Home() {
         >
           Pinke
         </motion.h1>
-        <div className="flex items-center gap-4 w-10">
+        <div className="flex items-center gap-4">
             <p className="text-sm text-muted-foreground italic hidden md:block">Converse com a IA que brilha com você 🌌</p>
         </div>
       </header>
@@ -600,5 +599,3 @@ export default function Home() {
     </>
   );
 }
-
-
