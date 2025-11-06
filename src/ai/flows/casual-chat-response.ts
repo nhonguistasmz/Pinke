@@ -36,6 +36,7 @@ export type CasualChatResponseInput = z.infer<typeof CasualChatResponseInputSche
 
 const CasualChatResponseOutputSchema = z.object({
   response: z.string().describe('A resposta casual para a mensagem do usuário.'),
+  isDocument: z.boolean().optional().describe('Indica se a resposta é um documento gerado.'),
 });
 export type CasualChatResponseOutput = z.infer<typeof CasualChatResponseOutputSchema>;
 
@@ -122,7 +123,7 @@ const casualChatResponseFlow = ai.defineFlow(
     // 2. Route based on intent
     if (intent === 'gerar_documento') {
       const { document } = await generateDocument({ prompt: input.message });
-      return { response: document };
+      return { response: document, isDocument: true };
     }
 
     // Default to casual chat
@@ -142,6 +143,7 @@ const casualChatResponseFlow = ai.defineFlow(
 
     return {
         response: output!.response,
+        isDocument: false
     };
   }
 );

@@ -7,6 +7,7 @@ export interface Message {
   timestamp: Timestamp;
   imageUrl?: string;
   fileName?: string;
+  isDocument?: boolean;
 }
 
     

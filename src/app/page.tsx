@@ -221,7 +221,7 @@ export default function Home() {
   
     if (user.isAnonymous) {
       const history = updatedMessages.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content }));
-      const { response } = await casualChatResponse({
+      const { response, isDocument } = await casualChatResponse({
         message: finalMessageContent,
         photoDataUri: photoDataUri,
         history,
@@ -234,6 +234,7 @@ export default function Home() {
         role: "assistant",
         content: response,
         timestamp: Timestamp.now(),
+        isDocument: isDocument,
       };
       setLocalMessages(prev => [...prev, assistantMessage]);
       return;
@@ -289,7 +290,7 @@ export default function Home() {
     const historySnapshot = await getDocs(historyQuery);
     const history = historySnapshot.docs.map(doc => doc.data() as Omit<Message, 'id'>);
   
-    const { response } = await casualChatResponse({
+    const { response, isDocument } = await casualChatResponse({
       message: finalMessageContent,
       photoDataUri: photoDataUri,
       history: history.map(h => ({ role: h.role, content: h.content })),
@@ -303,6 +304,7 @@ export default function Home() {
       role: "assistant",
       content: response,
       timestamp: Timestamp.now(),
+      isDocument: isDocument,
     };
   
     await addDocumentNonBlocking(
@@ -459,11 +461,7 @@ export default function Home() {
                     </div>
                   )}
                   {message.content && (
-                    message.role === 'assistant' ? (
-                        <MarkdownRenderer content={message.content} />
-                    ) : (
-                        <p>{message.content}</p>
-                    )
+                    <MarkdownRenderer content={message.content} isDocument={message.isDocument} />
                   )}
                 </div>
                 {message.role === "user" && (
