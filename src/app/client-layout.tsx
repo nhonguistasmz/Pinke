@@ -143,11 +143,14 @@ interface UserData {
 
 function MainLayout({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
+  const [titleGlowColor, setTitleGlowColor] = useState('hsl(280, 100%, 60%)');
   const { user } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
   const { isAdmin } = useAdmin();
+  const isMobile = useIsMobile();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -158,9 +161,11 @@ function MainLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const userTheme = userData?.theme;
-    const initialTheme = userTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    setTheme(initialTheme);
-    document.documentElement.className = initialTheme;
+    if (typeof window !== 'undefined') {
+        const initialTheme = userTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        setTheme(initialTheme);
+        document.documentElement.className = initialTheme;
+    }
   }, [userData?.theme]);
 
   const toggleTheme = () => {
@@ -174,11 +179,6 @@ function MainLayout({ children }: { children: React.ReactNode }) {
     });
   };
 
-  if (!theme) {
-    return null; // or a loading spinner
-  }
-
-  const [titleGlowColor, setTitleGlowColor] = useState('hsl(280, 100%, 60%)');
   useEffect(() => {
     const glowInterval = setInterval(() => {
       const hue = Math.floor(Math.random() * 360);
@@ -192,8 +192,9 @@ function MainLayout({ children }: { children: React.ReactNode }) {
     router.push('/');
   };
 
-  const isMobile = useIsMobile();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  if (!theme) {
+    return null; // or a loading spinner
+  }
 
   const SidebarContent = () => (
     <>
