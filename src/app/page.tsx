@@ -501,8 +501,11 @@ export default function Home() {
                 <motion.div 
                     className="p-6 bg-gradient-to-br from-pink-500/20 via-purple-500/20 to-blue-500/20 rounded-full mb-6 shadow-2xl"
                     initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: 0.2, duration: 0.5, type: 'spring' }}
+                    animate={{ scale: 1, opacity: 1, y: [0, -15, 0] }}
+                    transition={{
+                        scale: { delay: 0.2, duration: 0.5, type: 'spring' },
+                        y: { repeat: Infinity, duration: 2.5, ease: 'easeInOut' }
+                    }}
                 >
                   <Sparkles className="w-16 h-16 text-primary" />
                 </motion.div>
