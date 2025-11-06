@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect, FormEvent } from "react";
@@ -240,11 +241,16 @@ export default function Home() {
       return;
     }
   
-    // Use the userMessage object directly for consistency
+    // Use the userMessage object directly for consistency, but clean it first
     const { id, ...messageData } = userMessage;
+    // Create a clean object to send to Firestore, removing undefined fields
+    const firestoreMessageData = Object.fromEntries(
+        Object.entries(messageData).filter(([_, v]) => v !== undefined)
+    );
+
     await addDocumentNonBlocking(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
-      messageData
+      firestoreMessageData
     );
   
     if (isNewConversation) {
@@ -596,3 +602,4 @@ export default function Home() {
     </>
   );
 }
+
