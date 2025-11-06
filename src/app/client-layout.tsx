@@ -40,7 +40,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useAdmin } from '@/hooks/useAdmin';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { PanelLeft } from 'lucide-react';
 
 function ConversationsList() {
@@ -170,6 +170,16 @@ function MainLayout({ children }: { children: React.ReactNode }) {
         document.documentElement.className = initialTheme;
     }
   }, [userData?.theme]);
+  
+  const [titleGlowColor, setTitleGlowColor] = useState('hsl(280, 100%, 60%)');
+
+  useEffect(() => {
+    const glowInterval = setInterval(() => {
+      const hue = Math.floor(Math.random() * 360);
+      setTitleGlowColor(`hsl(${hue}, 100%, 60%)`);
+    }, 2000);
+    return () => clearInterval(glowInterval);
+  }, []);
 
   if (!theme) {
     return null; // or a loading spinner
@@ -254,6 +264,9 @@ function MainLayout({ children }: { children: React.ReactNode }) {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-80 p-0 border-r-0 bg-background/80 backdrop-blur-md">
+            <SheetHeader>
+                <SheetTitle className="sr-only">Menu de Navegação</SheetTitle>
+            </SheetHeader>
             <SidebarContent />
           </SheetContent>
         </Sheet>
