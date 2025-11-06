@@ -16,7 +16,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { generateDocument } from './generate-document';
+import { generateDocumentContent } from './generate-document';
 
 const ChatHistory = z.object({
   role: z.enum(['user', 'assistant']),
@@ -122,7 +122,7 @@ const casualChatResponseFlow = ai.defineFlow(
 
     // 2. Route based on intent
     if (intent === 'gerar_documento') {
-      const { document } = await generateDocument({ prompt: input.message });
+      const { document } = await generateDocumentContent({ prompt: input.message });
       return { response: document, isDocument: true };
     }
 
