@@ -160,15 +160,9 @@ function MainLayout({ children }: { children: React.ReactNode }) {
   const { data: userData } = useDoc<UserData>(userDocRef);
 
   useEffect(() => {
-    if (userData?.theme) {
-        const initialTheme = userData.theme;
-        setTheme(initialTheme);
-        document.documentElement.className = initialTheme;
-    } else if (typeof window !== 'undefined') {
-        const initialTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        setTheme(initialTheme);
-        document.documentElement.className = initialTheme;
-    }
+    const initialTheme = userData?.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    setTheme(initialTheme);
+    document.documentElement.className = initialTheme;
   }, [userData?.theme]);
   
   const [titleGlowColor, setTitleGlowColor] = useState('hsl(280, 100%, 60%)');
@@ -210,7 +204,7 @@ function MainLayout({ children }: { children: React.ReactNode }) {
           Conversas
         </motion.h2>
       </div>
-      <nav className="flex-1 p-4 flex flex-col gap-2">
+      <nav className="flex-1 p-4 flex flex-col gap-2 overflow-y-auto">
         <ConversationsList />
       </nav>
       <div className="p-4 border-t border-border/30 text-center text-sm text-muted-foreground flex flex-col gap-2">
@@ -263,7 +257,7 @@ function MainLayout({ children }: { children: React.ReactNode }) {
               <PanelLeft />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0 border-r-0 bg-background/80 backdrop-blur-md">
+          <SheetContent side="left" className="w-80 p-0 border-r-0 bg-background/80 backdrop-blur-md flex flex-col overflow-y-auto">
             <SheetHeader>
                 <SheetTitle className="sr-only">Menu de Navegação</SheetTitle>
             </SheetHeader>
