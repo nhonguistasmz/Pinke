@@ -7,7 +7,6 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import html2docx from 'html-to-docx';
-import jsPDF from 'jspdf';
 import { marked } from 'marked';
 
 
@@ -93,6 +92,8 @@ const generateDocumentFlow = ai.defineFlow(
             buffer = await html2docx(htmlString);
             mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         } else { // pdf
+            // Dynamically import jspdf only when needed for PDF generation
+            const { default: jsPDF } = await import('jspdf');
             const doc = new jsPDF({
               orientation: 'p',
               unit: 'pt',
