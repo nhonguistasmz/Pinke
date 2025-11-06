@@ -173,8 +173,6 @@ export default function Home() {
     setIsThinking(true);
 
     let fileDataUri: string | undefined = undefined;
-    let fileName = file ? file.name : undefined;
-    
     if (file) {
         try {
             fileDataUri = await fileToDataUri(file);
@@ -190,14 +188,13 @@ export default function Home() {
         }
     }
 
-
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
       content: messageContent,
       timestamp: Timestamp.now(),
       imageUrl: file?.type.startsWith('image/') ? fileDataUri : undefined,
-      fileName: fileName,
+      fileName: file && !file.type.startsWith('image/') ? file.name : undefined,
     };
   
     const updatedMessages = [...(messages || []), userMessage];
@@ -243,17 +240,8 @@ export default function Home() {
       return;
     }
   
-    const messageData: Omit<Message, 'id'> = {
-      role: userMessage.role,
-      content: userMessage.content,
-      timestamp: userMessage.timestamp,
-    };
-    if (userMessage.imageUrl) {
-        messageData.imageUrl = userMessage.imageUrl;
-    }
-    if (userMessage.fileName) {
-        messageData.fileName = userMessage.fileName;
-    }
+    // Use the userMessage object directly for consistency
+    const { id, ...messageData } = userMessage;
     await addDocumentNonBlocking(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
       messageData
@@ -403,10 +391,6 @@ export default function Home() {
         <div className="flex-1">
           <motion.h1
             className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
-            animate={{
-              textShadow: [`0 0 10px ${titleGlowColor}`, `0 0 25px ${titleGlowColor}`],
-            }}
-            transition={{ duration: 1.2, repeat: Infinity, repeatType: "mirror" }}
           >
             Pinke
           </motion.h1>
