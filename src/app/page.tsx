@@ -65,8 +65,6 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
-  const isMobile = useIsMobile();
-
 
   const auth = useAuth();
   const firestore = getFirestore();
@@ -174,39 +172,31 @@ export default function Home() {
   
     setIsThinking(true);
 
-    let photoDataUri: string | undefined = undefined;
-    let isImage = file?.type.startsWith('image/');
-    let fileName = file && !isImage ? file.name : undefined;
-    let finalMessageContent = messageContent;
-
-    if (file && isImage) {
+    let fileDataUri: string | undefined = undefined;
+    let fileName = file ? file.name : undefined;
+    
+    if (file) {
         try {
-            photoDataUri = await fileToDataUri(file);
+            fileDataUri = await fileToDataUri(file);
         } catch (error) {
             console.error("Error converting file to data URI:", error);
             toast({
                 variant: "destructive",
-                title: "Erro ao processar imagem",
-                description: "Não foi possível ler o arquivo de imagem.",
+                title: "Erro ao processar arquivo",
+                description: "Não foi possível ler o arquivo.",
             });
             setIsThinking(false);
             return;
         }
-    } else if (file && !isImage) {
-      if (!finalMessageContent.trim()) {
-        finalMessageContent = `O usuário anexou um arquivo chamado '${file.name}'.`;
-      } else {
-        finalMessageContent += ` (Anexo: ${file.name})`;
-      }
     }
 
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
-      content: finalMessageContent,
+      content: messageContent,
       timestamp: Timestamp.now(),
-      imageUrl: isImage ? photoDataUri : undefined,
+      imageUrl: file?.type.startsWith('image/') ? fileDataUri : undefined,
       fileName: fileName,
     };
   
@@ -218,8 +208,8 @@ export default function Home() {
     if (user.isAnonymous) {
       const history = updatedMessages.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.content }));
       const { response, isDocument } = await casualChatResponse({
-        message: finalMessageContent,
-        photoDataUri: photoDataUri,
+        message: messageContent,
+        fileDataUri: fileDataUri,
         history,
         userName: userProfile?.name,
         mode: conversationMode,
@@ -270,7 +260,7 @@ export default function Home() {
     );
   
     if (isNewConversation) {
-      const { title } = await generateConversationTitle({ message: finalMessageContent || "Arquivo" });
+      const { title } = await generateConversationTitle({ message: messageContent || "Arquivo" });
       const conversationRef = doc(firestore, "users", user.uid, "conversations", conversationId);
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
       setCurrentConversation(prev => prev ? { ...prev, title } : null);
@@ -284,8 +274,8 @@ export default function Home() {
     const history = historySnapshot.docs.map(doc => doc.data() as Omit<Message, 'id'>);
   
     const { response, isDocument } = await casualChatResponse({
-      message: finalMessageContent,
-      photoDataUri: photoDataUri,
+      message: messageContent,
+      fileDataUri: fileDataUri,
       history: history.map(h => ({ role: h.role, content: h.content })),
       userName: userProfile?.name,
       mode: currentConversation?.mode || conversationMode,
@@ -360,7 +350,7 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (file) {
       const isImage = file.type.startsWith('image/');
-      const isDocument = file.type === 'application/pdf' || file.type.includes('word');
+      const isDocument = file.type === 'application/pdf' || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
       if (isImage) {
         setSelectedFile(file);
@@ -463,7 +453,7 @@ export default function Home() {
                         />
                     </div>
                   )}
-                  {message.fileName && (
+                  {message.fileName && !message.imageUrl && (
                     <div className="flex items-center gap-2 p-2 bg-black/10 rounded-md">
                         <FileText className="w-6 h-6 shrink-0"/>
                         <span className="truncate text-sm">{message.fileName}</span>
@@ -603,7 +593,7 @@ export default function Home() {
               ref={fileInputRef}
               onChange={handleFileChange}
               className="hidden"
-              accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept="image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             />
             <motion.button
               type="button"

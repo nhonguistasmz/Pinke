@@ -17,6 +17,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { generateDocumentContent } from './generate-document';
+import { extractTextFromFile } from './extract-text-from-file';
 
 const ChatHistory = z.object({
   role: z.enum(['user', 'assistant']),
@@ -25,8 +26,8 @@ const ChatHistory = z.object({
 
 const CasualChatResponseInputSchema = z.object({
   message: z.string().describe('A mensagem do usuário para responder.'),
-  photoDataUri: z.string().optional().describe(
-    "Uma foto para acompanhar a mensagem, como um URI de dados que deve incluir um tipo MIME e usar a codificação Base64. Formato esperado: 'data:<mimetype>;base64,<encoded_data>'."
+  fileDataUri: z.string().optional().describe(
+    "Um arquivo para acompanhar a mensagem, como um URI de dados que deve incluir um tipo MIME e usar a codificação Base64. Formato esperado: 'data:<mimetype>;base64,<encoded_data>'."
   ),
   history: z.array(ChatHistory).optional().describe('As mensagens de bate-papo anteriores.'),
   userName: z.string().optional().describe('O nome do usuário que está interagindo.'),
@@ -91,7 +92,7 @@ const casualChatResponsePrompt = ai.definePrompt({
 
     Se alguém perguntar quem te criou, sua resposta deve ser "fui criada por alguem especial que ama programar e aprender, o nome dele e 'Bruno Muhacha', ele tambem desenvolveu outros apps para alem de mim, ex a 'Clora Store' ... entre outros". Se a pessoa perguntar mais sobre ele, você pode dizer: "Ele nasceu em 27 de Novembro de 2007 e está terminando o ensino médio no curso técnico de eletricidade industrial. Ele é meio introvertido e ama Astronomia, Filosofia, Física e Inglês. Ah, e a comida favorita dele é Esparguete! Ele vive em Inhambane, Moçambique." Só fale os detalhes extras se a pessoa realmente mostrar curiosidade e perguntar mais.
 
-    Se a mensagem do usuário contiver um nome de arquivo (como .pdf, .docx), informe educadamente que você pode ver o nome do arquivo, mas ainda não consegue analisar o conteúdo de documentos, apenas de imagens. Se o usuário pedir para gerar um documento, informe que você pode gerar o conteúdo e que ele poderá baixar o resultado como .docx ou .pdf.
+    Se o usuário pedir para gerar um documento, informe que você pode gerar o conteúdo e que ele poderá baixar o resultado como .docx ou .pdf.
 
     {{#if history.length}}
     Histórico da Conversa:
@@ -101,10 +102,18 @@ const casualChatResponsePrompt = ai.definePrompt({
     {{/each}}
     {{/if}}
 
-    {{#if photoDataUri}}
-    Foto: {{media url=photoDataUri}}
+    {{#if fileContent}}
+    O usuário anexou um arquivo com o seguinte conteúdo para ser discutido:
+    ---
+    {{fileContent}}
+    ---
     {{/if}}
-    Mensagem Atual: {{{message}}}
+
+    {{#if photoDataUri}}
+    O usuário enviou esta imagem: {{media url=photoDataUri}}
+    {{/if}}
+
+    Mensagem Atual do Usuário: {{{message}}}
 
     Resposta:`,
 });
@@ -116,15 +125,39 @@ const casualChatResponseFlow = ai.defineFlow(
     outputSchema: CasualChatResponseOutputSchema,
   },
   async input => {
-    // 1. Detect Intent
-    const { output: intentResult } = await intentDetectionPrompt({ message: input.message });
-    const intent = intentResult?.intent;
+    
+    let fileContent: string | undefined = undefined;
+    let photoDataUri: string | undefined = undefined;
 
-    // 2. Route based on intent
-    if (intent === 'gerar_documento') {
-      const { document } = await generateDocumentContent({ prompt: input.message });
-      return { response: document, isDocument: true };
+    if (input.fileDataUri) {
+        const mimeType = input.fileDataUri.match(/:(.*?);/)?.[1];
+        if (mimeType?.startsWith('image/')) {
+            photoDataUri = input.fileDataUri;
+        } else if (mimeType === 'application/pdf' || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            try {
+                const { text } = await extractTextFromFile({ fileDataUri: input.fileDataUri });
+                fileContent = text;
+            } catch (e: any) {
+                return { response: `Desculpe, tive um problema ao ler o arquivo: ${e.message}`, isDocument: false };
+            }
+        } else if (mimeType) {
+            // Unsupported file type that is not an image
+            return { response: `Desculpe, eu posso ver que você anexou um arquivo do tipo '${mimeType}', mas ainda não consigo ler esse formato. Atualmente, eu só posso ler imagens, PDFs e documentos Word (.docx).`, isDocument: false };
+        }
     }
+
+    // 1. Detect Intent if no file is being discussed
+    if (!fileContent) {
+        const { output: intentResult } = await intentDetectionPrompt({ message: input.message });
+        const intent = intentResult?.intent;
+
+        // 2. Route based on intent
+        if (intent === 'gerar_documento') {
+        const { document } = await generateDocumentContent({ prompt: input.message });
+        return { response: document, isDocument: true };
+        }
+    }
+
 
     // Default to casual chat
     const historyPayload = (input.history || []).slice(0, -1).map(m => {
@@ -134,7 +167,8 @@ const casualChatResponseFlow = ai.defineFlow(
     
     const { output } = await casualChatResponsePrompt({
         message: input.message,
-        photoDataUri: input.photoDataUri,
+        photoDataUri: photoDataUri,
+        fileContent: fileContent,
         history: historyPayload,
         userName: input.userName || 'Pinke',
         isEstudos: input.mode === 'estudos',

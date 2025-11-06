@@ -9,5 +9,3 @@ export interface Message {
   fileName?: string;
   isDocument?: boolean;
 }
-
-    
