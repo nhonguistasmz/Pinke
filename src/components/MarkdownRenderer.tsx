@@ -6,6 +6,7 @@ import { Button } from './ui/button';
 import { Download } from 'lucide-react';
 import { generateDocument } from '@/ai/flows/generate-document';
 import { useToast } from '@/hooks/use-toast';
+import { marked } from 'marked';
 
 interface MarkdownRendererProps {
   content: string;
@@ -15,31 +16,81 @@ interface MarkdownRendererProps {
 // This component renders Markdown and provides download buttons for Word and PDF.
 export function MarkdownRenderer({ content, isDocument = false }: MarkdownRendererProps) {
   const { toast } = useToast();
-  const [isGeneratingDoc, setIsGeneratingDoc] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [generatingFormat, setGeneratingFormat] = useState<'docx' | 'pdf' | null>(null);
 
-  const handleDownload = async (format: 'docx' | 'pdf') => {
-    setIsGeneratingDoc(true);
-    setGeneratingFormat(format);
+  const handleDownloadDocx = async () => {
+    setIsGenerating(true);
+    setGeneratingFormat('docx');
     try {
-      const { fileDataUri } = await generateDocument({ content, format });
+      const { fileDataUri } = await generateDocument({ content, format: 'docx' });
       
       const link = document.createElement('a');
       link.href = fileDataUri;
-      link.download = `documento-pinke.${format}`;
+      link.download = `documento-pinke.docx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 
     } catch (error) {
-      console.error(`Error generating ${format} document:`, error);
+      console.error(`Error generating docx document:`, error);
       toast({
         variant: 'destructive',
-        title: `Erro ao gerar ${format}`,
+        title: `Erro ao gerar .docx`,
         description: 'Não foi possível gerar o documento. Tente novamente.',
       });
     } finally {
-      setIsGeneratingDoc(false);
+      setIsGenerating(false);
+      setGeneratingFormat(null);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    setIsGenerating(true);
+    setGeneratingFormat('pdf');
+    try {
+        const { default: jsPDF } = await import('jspdf');
+        const doc = new jsPDF({
+          orientation: 'p',
+          unit: 'pt',
+          format: 'a4'
+        });
+        
+        const htmlString = marked(content);
+        
+        const wrappedHtml = `
+          <html>
+            <head>
+              <style>
+                body { font-family: 'Helvetica', 'sans-serif'; line-height: 1.5; }
+                h1, h2, h3, h4, h5, h6 { margin-top: 1em; margin-bottom: 0.5em; }
+                p { margin-bottom: 0.5em; }
+                ul, ol { padding-left: 20px; }
+                li { margin-bottom: 0.25em; }
+                code { font-family: 'Courier New', monospace; background-color: #f0f0f0; padding: 2px 4px; border-radius: 3px; }
+              </style>
+            </head>
+            <body>${htmlString}</body>
+          </html>
+        `;
+        
+        await doc.html(wrappedHtml, {
+          margin: [40, 40, 40, 40],
+          autoPaging: 'text',
+          width: 515, // A4 width in points (595) - margins (40*2)
+        });
+
+        doc.save('documento-pinke.pdf');
+
+    } catch (error) {
+      console.error(`Error generating pdf document:`, error);
+      toast({
+        variant: 'destructive',
+        title: `Erro ao gerar .pdf`,
+        description: 'Não foi possível gerar o documento. Tente novamente.',
+      });
+    } finally {
+      setIsGenerating(false);
       setGeneratingFormat(null);
     }
   };
@@ -61,13 +112,13 @@ export function MarkdownRenderer({ content, isDocument = false }: MarkdownRender
       </div>
       {isDocument && (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => handleDownload('docx')} disabled={isGeneratingDoc}>
+          <Button variant="outline" size="sm" onClick={handleDownloadDocx} disabled={isGenerating}>
             <Download className="mr-2 h-4 w-4" />
-            {isGeneratingDoc && generatingFormat === 'docx' ? 'Gerando...' : 'Baixar .docx'}
+            {isGenerating && generatingFormat === 'docx' ? 'Gerando...' : 'Baixar .docx'}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => handleDownload('pdf')} disabled={isGeneratingDoc}>
+          <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isGenerating}>
             <Download className="mr-2 h-4 w-4" />
-            {isGeneratingDoc && generatingFormat === 'pdf' ? 'Gerando...' : 'Baixar .pdf'}
+            {isGenerating && generatingFormat === 'pdf' ? 'Gerando...' : 'Baixar .pdf'}
           </Button>
         </div>
       )}

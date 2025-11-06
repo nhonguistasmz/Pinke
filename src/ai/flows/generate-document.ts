@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview Define um fluxo Genkit para gerar conteúdo de documentos e convertê-lo para DOCX ou PDF.
+ * @fileOverview Define um fluxo Genkit para gerar conteúdo de documentos e convertê-lo para DOCX.
  */
 
 import { ai } from '@/ai/genkit';
@@ -26,7 +26,7 @@ export type GenerateDocumentContentOutput = z.infer<typeof GenerateDocumentConte
 // Input for file generation
 const GenerateDocumentInputSchema = z.object({
     content: z.string().describe('O conteúdo em Markdown para ser convertido.'),
-    format: z.enum(['docx', 'pdf']).describe('O formato do arquivo a ser gerado.'),
+    format: z.enum(['docx']).describe('O formato do arquivo a ser gerado (apenas docx).'),
 });
 export type GenerateDocumentInput = z.infer<typeof GenerateDocumentInputSchema>;
   
@@ -82,49 +82,15 @@ const generateDocumentFlow = ai.defineFlow(
       outputSchema: GenerateDocumentOutputSchema,
     },
     async ({ content, format }) => {
-        // 1. Convert Markdown to HTML string
+        if (format !== 'docx') {
+            throw new Error('Formato de arquivo não suportado. Use "docx".');
+        }
+        
+        // Convert Markdown to HTML string
         const htmlString = marked(content);
 
-        let buffer;
-        let mimeType: string;
-        
-        if (format === 'docx') {
-            buffer = await html2docx(htmlString);
-            mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        } else { // pdf
-            // Dynamically import jspdf only when needed for PDF generation
-            const { default: jsPDF } = await import('jspdf');
-            const doc = new jsPDF({
-              orientation: 'p',
-              unit: 'pt',
-              format: 'a4'
-            });
-            
-            // Wrap the HTML in a basic structure for jspdf to parse correctly
-            const wrappedHtml = `
-              <html>
-                <head>
-                  <style>
-                    body { font-family: 'Helvetica', 'sans-serif'; line-height: 1.5; }
-                    h1, h2, h3, h4, h5, h6 { margin-top: 1em; margin-bottom: 0.5em; }
-                    p { margin-bottom: 0.5em; }
-                    ul, ol { padding-left: 20px; }
-                    li { margin-bottom: 0.25em; }
-                    code { font-family: 'Courier New', monospace; background-color: #f0f0f0; padding: 2px 4px; border-radius: 3px; }
-                  </style>
-                </head>
-                <body>${htmlString}</body>
-              </html>
-            `;
-            
-            await doc.html(wrappedHtml, {
-              margin: [40, 40, 40, 40],
-              autoPaging: 'text',
-              width: 515, // A4 width in points (595) - margins (40*2)
-            });
-            buffer = doc.output('arraybuffer');
-            mimeType = 'application/pdf';
-        }
+        const buffer = await html2docx(htmlString);
+        const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
         const base64 = Buffer.from(buffer).toString('base64');
   
