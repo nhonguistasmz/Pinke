@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { signInAnonymously } from "firebase/auth";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { motion } from "framer-motion";
 
 interface UserProfileData {
   name: string;
@@ -50,8 +51,8 @@ function fileToDataUri(file: File): Promise<string> {
 export default function Home() {
   const [input, setInput] = useState("");
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
-  const [glowColor, setGlowColor] = useState('hsl(310, 100%, 70%)');
-  const [titleGlowColor, setTitleGlowColor] = useState('hsl(310, 100%, 40%)');
+  const [glowColor, setGlowColor] = useState('hsl(204, 90%, 70%)');
+  const [titleGlowColor, setTitleGlowColor] = useState('hsl(204, 90%, 60%)');
   const [isRecording, setIsRecording] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -93,14 +94,11 @@ export default function Home() {
   }, [isUserLoading, user, auth, firestore]);
   
   useEffect(() => {
-    const interval = setInterval(() => {
+    const glowInterval = setInterval(() => {
       const hue = Math.floor(Math.random() * 360);
-      const saturation = 100;
-      const lightness = 40; // Adjusted for more vibrant color
-      setTitleGlowColor(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
-    }, 1000); // 1Hz
-
-    return () => clearInterval(interval);
+      setTitleGlowColor(`hsl(${hue}, 100%, 60%)`);
+    }, 2000);
+    return () => clearInterval(glowInterval);
   }, []);
 
   useEffect(() => {
@@ -194,10 +192,8 @@ export default function Home() {
             return;
         }
     } else if (file && !isImage) {
-      // If there is no text content, use the filename as the content.
-      // This gives the AI context about the file.
       if (!finalMessageContent.trim()) {
-        finalMessageContent = `O usuário anexou um arquivo chamado '${file.name}'. Descreva o conteúdo do arquivo se precisar de ajuda para analisá-lo.`;
+        finalMessageContent = `O usuário anexou um arquivo chamado '${file.name}'.`;
       } else {
         finalMessageContent += ` (Anexo: ${file.name})`;
       }
@@ -213,7 +209,6 @@ export default function Home() {
       fileName: fileName,
     };
   
-    // Optimistically update UI
     const updatedMessages = [...(messages || []), userMessage];
     if (user.isAnonymous) {
       setLocalMessages(updatedMessages);
@@ -240,7 +235,6 @@ export default function Home() {
       return;
     }
   
-    // --- Authenticated user logic ---
     let conversationId = currentConversation?.id;
     let isNewConversation = !conversationId;
   
@@ -258,7 +252,6 @@ export default function Home() {
       return;
     }
   
-    // Add user message to Firestore
     const messageData: Omit<Message, 'id'> = {
       role: userMessage.role,
       content: userMessage.content,
@@ -282,7 +275,6 @@ export default function Home() {
       setCurrentConversation(prev => prev ? { ...prev, title } : null);
     }
   
-    // Fetch updated history for AI
     const historyQuery = query(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
       orderBy("timestamp", "asc")
@@ -330,7 +322,6 @@ export default function Home() {
 
   const handleIceBreakerClick = async (iceBreaker: {label: string, mode: ConversationMode}) => {
     setConversationMode(iceBreaker.mode);
-    // Clear out input and file before sending.
     setInput("");
     setSelectedFile(null);
     setPreviewUrl(null);
@@ -379,7 +370,7 @@ export default function Home() {
         reader.readAsDataURL(file);
       } else if (isDocument) {
         setSelectedFile(file);
-        setPreviewUrl(null); // No image preview for documents
+        setPreviewUrl(null); 
       } else {
         toast({
             variant: "destructive",
@@ -387,7 +378,6 @@ export default function Home() {
             description: "Por favor, selecione um arquivo de imagem, PDF ou Word.",
         });
       }
-      // Reset file input value to allow selecting the same file again
       event.target.value = '';
     }
   };
@@ -411,40 +401,51 @@ export default function Home() {
   
 
   return (
-    <div className="flex flex-col h-screen bg-background">
-      <header className="p-4 border-b border-border flex items-center justify-between">
-        <div>
-            <h1 className="text-2xl font-bold text-foreground transition-all duration-1000" style={{ textShadow: `0 0 15px ${titleGlowColor}` }}>Pinke</h1>
-            <p className="text-sm text-muted-foreground">Converse com a Pinke AI</p>
+    <div className="flex flex-col h-screen bg-gradient-to-b from-background via-background/90 to-background/60 relative overflow-hidden">
+      <header className="p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
+        <motion.h1
+          className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
+          animate={{
+            textShadow: [`0 0 10px ${titleGlowColor}`, `0 0 25px ${titleGlowColor}`],
+          }}
+          transition={{ duration: 1.2, repeat: Infinity, repeatType: "mirror" }}
+        >
+          Pinke
+        </motion.h1>
+        <div className="flex items-center gap-4">
+            <p className="text-sm text-muted-foreground italic hidden md:block">Converse com a IA que brilha com você 🌌</p>
+            <SidebarTrigger className="md:hidden" />
         </div>
-        <SidebarTrigger className="md:hidden" />
       </header>
-      <div className="flex-1 flex flex-col gap-4 p-4 overflow-hidden">
-        <ScrollArea className="flex-1" ref={scrollAreaRef}>
-          <div className="flex flex-col gap-4 pr-4">
-            {(messages || []).map((message) => (
-              <div
+
+      <div className="flex-1 flex flex-col p-4 overflow-hidden">
+        <ScrollArea className="flex-1 pr-3 -mr-3" ref={scrollAreaRef}>
+          <div className="flex flex-col gap-6">
+          {(messages || []).map((message) => (
+              <motion.div
                 key={message.id}
-                className={`flex items-start gap-4 ${
+                className={`flex items-start gap-3 ${
                   message.role === "user" ? "justify-end" : ""
                 }`}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
               >
                 {message.role === "assistant" && (
-                  <Avatar className="w-8 h-8">
-                    <AvatarFallback className="bg-primary/20 text-primary rounded-full">
-                      <Sparkles className="w-5 h-5" />
+                  <Avatar className="w-9 h-9 shadow-md">
+                     <AvatarFallback className="bg-gradient-to-br from-pink-500 to-purple-500 text-white">
+                      <Sparkles className="w-4 h-4" />
                     </AvatarFallback>
                   </Avatar>
                 )}
                 <div
-                  className={`break-words ${
+                  className={`max-w-xl p-4 rounded-3xl shadow-lg transition-all duration-300 flex flex-col gap-2 ${
                     message.role === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-secondary-foreground"
-                  } p-3 rounded-2xl max-w-lg shadow-md flex flex-col gap-2`}
-                  style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
+                      ? "bg-primary text-primary-foreground rounded-br-lg"
+                      : "bg-secondary text-secondary-foreground rounded-bl-lg"
+                  }`}
                 >
-                  {message.imageUrl && (
+                   {message.imageUrl && (
                      <div className="relative aspect-square rounded-lg overflow-hidden max-w-xs">
                         <Image
                             src={message.imageUrl}
@@ -465,55 +466,57 @@ export default function Home() {
                   )}
                 </div>
                 {message.role === "user" && (
-                  <Avatar className="w-8 h-8">
-                    <AvatarImage
-                      src={userProfile?.photoURL}
-                      alt={userProfile?.name}
-                    />
+                  <Avatar className="w-9 h-9 shadow-md">
+                    <AvatarImage src={userProfile?.photoURL} alt={userProfile?.name} />
                     <AvatarFallback>{userProfile?.name ? userProfile.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                   </Avatar>
                 )}
-              </div>
+              </motion.div>
             ))}
              {isThinking && (
-              <div className="flex items-start gap-4">
-                <Avatar className="w-8 h-8">
-                  <AvatarFallback className="bg-primary/20 text-primary rounded-full">
-                    <Sparkles className="w-5 h-5" />
+              <motion.div 
+                className="flex items-start gap-3"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <Avatar className="w-9 h-9 shadow-md">
+                  <AvatarFallback className="bg-gradient-to-br from-pink-500 to-purple-500 text-white">
+                    <Sparkles className="w-4 h-4" />
                   </AvatarFallback>
                 </Avatar>
-                <div className="bg-secondary text-secondary-foreground p-3 rounded-2xl max-w-lg shadow-md">
+                <div className="bg-secondary text-secondary-foreground p-4 rounded-3xl rounded-bl-lg max-w-lg shadow-lg">
                   <div className="typing-indicator">
                     <span></span>
                     <span></span>
                     <span></span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             )}
              {isLoadingMessages && !messages && (
               <div className="flex items-center justify-center flex-1">
                 <p>Carregando mensagens...</p>
               </div>
             )}
-            {!isLoadingMessages && (!messages || messages.length === 0) && currentConversation && !isThinking && (
-              <div className="flex items-center justify-center flex-1 text-center">
-                <p>Este é o começo da sua conversa. <br/> Envie uma mensagem para começar.</p>
-              </div>
-            )}
             {!currentConversation && (!messages || messages.length === 0) && !isThinking && (
-               <div className="flex flex-col items-center justify-center flex-1 text-center h-full">
-                <div className="p-6 bg-secondary rounded-full mb-4">
-                  <Sparkles className="w-12 h-12 text-primary" />
-                </div>
-                <h2 className="text-2xl font-bold">Olá! Eu sou a Pinke.</h2>
-                <p className="text-muted-foreground">Selecione um modo ou inicie uma nova conversa.</p>
+               <div className="flex flex-col items-center justify-center flex-1 text-center h-full pt-16">
+                <motion.div 
+                    className="p-6 bg-gradient-to-br from-pink-500/20 via-purple-500/20 to-blue-500/20 rounded-full mb-6 shadow-2xl"
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.2, duration: 0.5, type: 'spring' }}
+                >
+                  <Sparkles className="w-16 h-16 text-primary" />
+                </motion.div>
+                <h2 className="text-3xl font-bold">Olá! Eu sou a Pinke.</h2>
+                <p className="text-muted-foreground mt-2">Selecione um modo ou inicie uma nova conversa.</p>
               </div>
             )}
           </div>
         </ScrollArea>
       </div>
-      <div className="p-4 pt-0">
+
+      <div className="p-4 border-t border-border/30 bg-background/50 backdrop-blur-md">
           {(!messages || messages.length === 0) && !isThinking && (
              <div className="mb-4 flex flex-row gap-2 overflow-x-auto pb-2">
                 {iceBreakers.map((q) => (
@@ -530,13 +533,13 @@ export default function Home() {
               </div>
           )}
           {selectedFile && (
-            <div className="mb-4 relative max-w-xs">
+            <div className="mb-4 relative max-w-xs bg-muted/50 p-2 rounded-lg border border-border/50">
                 {previewUrl ? (
                     <div className="relative w-24 h-24">
-                        <Image src={previewUrl} alt="Pré-visualização" layout="fill" objectFit="cover" className="rounded-lg" />
+                        <Image src={previewUrl} alt="Pré-visualização" layout="fill" objectFit="cover" className="rounded-md" />
                     </div>
                 ) : (
-                    <div className="flex items-center gap-2 p-2 bg-muted rounded-md border">
+                    <div className="flex items-center gap-2 p-2">
                         <FileText className="w-6 h-6 shrink-0 text-muted-foreground"/>
                         <span className="truncate text-sm text-muted-foreground">{selectedFile.name}</span>
                     </div>
@@ -544,33 +547,33 @@ export default function Home() {
                 <Button
                     type="button"
                     size="icon"
-                    variant="destructive"
-                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full"
+                    variant="ghost"
+                    className="absolute -top-3 -right-3 w-7 h-7 rounded-full bg-destructive/80 hover:bg-destructive text-destructive-foreground backdrop-blur-sm"
                     onClick={removeSelectedFile}
                 >
                     <X className="w-4 h-4" />
                 </Button>
             </div>
           )}
-          <form onSubmit={handleSubmit} className="relative" ref={formRef}>
+          <form onSubmit={handleSubmit} className="relative flex items-center gap-3" ref={formRef}>
             <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 hover:bg-primary/10"
+                className="rounded-full w-10 h-10 hover:bg-primary/10 transition-all"
                 onClick={handleAttachmentClick}
                 disabled={!user || isUserLoading || isThinking}
                 >
                 <Paperclip className="w-5 h-5 text-primary" />
                 <span className="sr-only">Anexar arquivo</span>
             </Button>
-            <Input
+             <Input
               value={input}
               onChange={handleInputChange}
               placeholder={isRecording ? "Ouvindo..." : (isThinking ? "Pinke está pensando..." : "Digite sua mensagem...")}
-              className="w-full h-12 pl-14 pr-14 rounded-full bg-muted focus-visible:ring-primary focus-visible:ring-2 transition-shadow duration-300"
+              className="flex-1 h-12 px-5 rounded-full bg-muted/40 border-none shadow-inner focus-visible:ring-2 focus-visible:ring-primary/50 transition-all text-sm"
               style={{
-                boxShadow: `0 0 15px ${glowColor}`,
+                boxShadow: `0 0 12px ${glowColor}`,
               }}
               disabled={!user || isUserLoading || isThinking}
             />
@@ -581,18 +584,18 @@ export default function Home() {
               className="hidden"
               accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             />
-            <Button
+            <motion.button
               type="button"
-              size="icon"
-              className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-full w-10 h-10 bg-primary hover:bg-primary/90 transition-all duration-300 ${isRecording ? 'animate-pulse' : ''}`}
+              className={`w-10 h-10 flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 shadow-lg transition-colors ${isRecording ? 'animate-pulse' : ''}`}
+              onClick={handleVoiceClick}
+              disabled={!user || isUserLoading || isThinking}
+              whileTap={{ scale: 0.9 }}
               style={{
                 boxShadow: `0 0 15px ${glowColor}`,
               }}
-              onClick={handleVoiceClick}
-              disabled={!user || isUserLoading || isThinking}
             >
-              {(input.trim() || selectedFile) ? <Send className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-            </Button>
+              {(input.trim() || selectedFile) ? <Send className="w-5 h-5 text-white" /> : <Mic className="w-5 h-5 text-white" />}
+            </motion.button>
           </form>
         </div>
     </div>
