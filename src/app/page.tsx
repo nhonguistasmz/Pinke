@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, Mic, Paperclip, X, FileText } from "lucide-react";
+import { Sparkles, Send, Mic, Paperclip, X, FileText, Copy } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
@@ -391,6 +391,14 @@ export default function Home() {
     }
   };
 
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Texto copiado!",
+      description: "A resposta da Pinke foi copiada para sua área de transferência.",
+    });
+  };
+
   useEffect(() => {
     const scrollViewport = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
     if (scrollViewport) {
@@ -402,15 +410,20 @@ export default function Home() {
   return (
     <>
       <header className="p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
-        <motion.h1
-          className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
-          animate={{
-            textShadow: [`0 0 10px ${titleGlowColor}`, `0 0 25px ${titleGlowColor}`],
-          }}
-          transition={{ duration: 1.2, repeat: Infinity, repeatType: "mirror" }}
-        >
-          Pinke
-        </motion.h1>
+        <div className={`flex-1 flex items-center ${isMobile ? 'justify-center' : 'justify-start'}`}>
+          <div className={`${isMobile ? 'text-center' : 'text-left'}`}>
+              <motion.h1
+                className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
+                animate={{
+                  textShadow: [`0 0 10px ${titleGlowColor}`, `0 0 25px ${titleGlowColor}`],
+                }}
+                transition={{ duration: 1.2, repeat: Infinity, repeatType: "mirror" }}
+              >
+                Pinke
+              </motion.h1>
+          </div>
+        </div>
+
         <div className="flex items-center gap-4">
             <p className="text-sm text-muted-foreground italic hidden md:block">Converse com a IA que brilha com você 🌌</p>
         </div>
@@ -422,7 +435,7 @@ export default function Home() {
           {(messages || []).map((message) => (
               <motion.div
                 key={message.id}
-                className={`flex items-start gap-3 ${
+                className={`flex items-start gap-3 group ${
                   message.role === "user" ? "justify-end" : ""
                 }`}
                 initial={{ opacity: 0, y: 20 }}
@@ -437,7 +450,7 @@ export default function Home() {
                   </Avatar>
                 )}
                 <div
-                  className={`max-w-xl p-4 rounded-3xl shadow-lg transition-all duration-300 flex flex-col gap-2 ${
+                  className={`max-w-xl p-4 rounded-3xl shadow-lg transition-all duration-300 flex flex-col gap-2 relative ${
                     message.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-lg"
                       : "bg-secondary text-secondary-foreground rounded-bl-lg"
@@ -461,6 +474,16 @@ export default function Home() {
                   )}
                   {message.content && (
                     <MarkdownRenderer content={message.content} isDocument={message.isDocument} />
+                  )}
+                   {message.role === 'assistant' && message.content && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute -bottom-4 right-2 w-8 h-8 rounded-full bg-muted/50 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => handleCopy(message.content)}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
                   )}
                 </div>
                 {message.role === "user" && (
