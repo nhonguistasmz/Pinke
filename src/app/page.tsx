@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { signInAnonymously } from "firebase/auth";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 
 interface UserProfileData {
   name: string;
@@ -455,7 +456,13 @@ export default function Home() {
                         <span className="truncate text-sm">{message.fileName}</span>
                     </div>
                   )}
-                  {message.content && <p>{message.content}</p>}
+                  {message.content && (
+                    message.role === 'assistant' ? (
+                        <MarkdownRenderer content={message.content} />
+                    ) : (
+                        <p>{message.content}</p>
+                    )
+                  )}
                 </div>
                 {message.role === "user" && (
                   <Avatar className="w-8 h-8">
