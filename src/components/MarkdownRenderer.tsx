@@ -62,8 +62,11 @@ export function MarkdownRenderer({ content, isDocument = false }: MarkdownRender
           <html>
             <head>
               <style>
-                body { font-family: 'Helvetica', 'sans-serif'; line-height: 1.5; }
-                h1, h2, h3, h4, h5, h6 { margin-top: 1em; margin-bottom: 0.5em; }
+                body { font-family: 'Helvetica', 'sans-serif'; line-height: 1.5; font-size: 12pt; }
+                h1, h2, h3, h4, h5, h6 { margin-top: 1em; margin-bottom: 0.5em; font-weight: bold; }
+                h1 { font-size: 24pt; }
+                h2 { font-size: 18pt; }
+                h3 { font-size: 14pt; }
                 p { margin-bottom: 0.5em; }
                 ul, ol { padding-left: 20px; }
                 li { margin-bottom: 0.25em; }
@@ -73,11 +76,12 @@ export function MarkdownRenderer({ content, isDocument = false }: MarkdownRender
             <body>${htmlString}</body>
           </html>
         `;
-        
+
         await doc.html(wrappedHtml, {
-          margin: [40, 40, 40, 40],
-          autoPaging: 'text',
-          width: 515, // A4 width in points (595) - margins (40*2)
+            margin: [40, 40, 40, 40],
+            autoPaging: 'text',
+            width: 515, // A4 width in points (595) - margins (40*2)
+            windowWidth: 515, // Important for content wrapping
         });
 
         doc.save('documento-pinke.pdf');
