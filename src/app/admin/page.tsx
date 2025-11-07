@@ -1,28 +1,32 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAdmin } from '@/hooks/useAdmin';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 interface UserProfile {
   id: string;
   name: string;
   email: string;
   photoURL?: string;
+  isVerified?: boolean;
 }
 
 export default function AdminPage() {
   const router = useRouter();
   const { isAdmin, isUserLoading } = useAdmin();
   const firestore = useFirestore();
+  const { toast } = useToast();
+  const [verifyingUserId, setVerifyingUserId] = useState<string | null>(null);
 
   const usersQuery = useMemoFirebase(() => {
     if (!isAdmin || !firestore) return null;
@@ -36,6 +40,27 @@ export default function AdminPage() {
       router.push('/');
     }
   }, [isAdmin, isUserLoading, router]);
+
+  const handleVerifyUser = async (userId: string) => {
+    setVerifyingUserId(userId);
+    try {
+      const userRef = doc(firestore, 'users', userId);
+      await setDocumentNonBlocking(userRef, { isVerified: true }, { merge: true });
+      toast({
+        title: 'Usuário Verificado!',
+        description: 'O usuário agora tem acesso a uploads ilimitados.',
+      });
+    } catch (error) {
+      console.error('Error verifying user:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao verificar',
+        description: 'Não foi possível atualizar o status do usuário.',
+      });
+    } finally {
+      setVerifyingUserId(null);
+    }
+  };
 
   if (isUserLoading || !isAdmin) {
     return (
@@ -64,7 +89,7 @@ export default function AdminPage() {
                 <TableRow>
                   <TableHead>Usuário</TableHead>
                   <TableHead>E-mail</TableHead>
-                  <TableHead>ID do Usuário</TableHead>
+                  <TableHead className="text-right">Ação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -83,12 +108,31 @@ export default function AdminPage() {
                           <AvatarImage src={user.photoURL} alt={user.name} />
                           <AvatarFallback>{user.name?.charAt(0).toUpperCase()}</AvatarFallback>
                         </Avatar>
-                        <span>{user.name}</span>
-                        {user.email === 'brunomuhacha97@gmail.com' && <Badge>Admin</Badge>}
+                        <div className="flex items-center gap-2">
+                           <span>{user.name}</span>
+                           {user.email === 'brunomuhacha97@gmail.com' && <Badge>Admin</Badge>}
+                           {user.isVerified && <Badge variant="secondary" className="border-green-500/50 text-green-600 dark:text-green-400">Verificado</Badge>}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>{user.email}</TableCell>
-                    <TableCell className="font-mono text-xs">{user.id}</TableCell>
+                    <TableCell className="text-right">
+                       {user.isVerified ? (
+                        <Button variant="outline" size="sm" disabled>
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Verificado
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onClick={() => handleVerifyUser(user.id)}
+                          disabled={verifyingUserId === user.id}
+                        >
+                          {verifyingUserId === user.id ? 'Verificando...' : 'Verificar'}
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

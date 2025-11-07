@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/firebase/provider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, ArrowLeft } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 const profileSchema = z.object({
   name: z.string().min(2, { message: 'O nome deve ter pelo menos 2 caracteres.' }),
@@ -27,6 +28,7 @@ interface UserProfileData {
   name: string;
   email: string;
   photoURL?: string;
+  isVerified?: boolean;
 }
 
 export default function ProfilePage() {
@@ -193,6 +195,9 @@ export default function ProfilePage() {
                 )}
               </div>
             </div>
+            {userProfile?.isVerified && (
+                <Badge variant="secondary" className="border-green-500/50 text-green-600 dark:text-green-400">Verificado</Badge>
+            )}
              <input
               type="file"
               ref={fileInputRef}

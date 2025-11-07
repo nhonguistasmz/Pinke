@@ -31,6 +31,7 @@ interface UserProfileData {
   email: string;
   photoURL?: string;
   uploadTimestamps?: Timestamp[];
+  isVerified?: boolean;
 }
 
 type ConversationMode = 'casual' | 'estudos' | 'negocios';
@@ -84,15 +85,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-        signInAnonymously(auth).then(userCredential => {
-            const user = userCredential.user;
-            const userDocRef = doc(firestore, 'users', user.uid);
-            setDocumentNonBlocking(userDocRef, {
-                id: user.uid,
-                name: "Anônimo",
-                email: "anonimo@example.com"
-            }, { merge: true });
-        });
+        signInAnonymously(auth);
     }
   }, [isUserLoading, user, auth, firestore]);
   
@@ -355,11 +348,12 @@ export default function Home() {
         return;
     }
 
-    if (user.email !== 'brunomuhacha97@gmail.com') {
-      const userRef = doc(firestore, "users", user.uid);
-      const userSnap = await getDoc(userRef);
-      const userData = userSnap.data() as UserProfileData;
-      
+    const userRef = doc(firestore, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+    const userData = userSnap.data() as UserProfileData;
+
+    // Admin and verified users bypass the limit
+    if (user.email !== 'brunomuhacha97@gmail.com' && !userData.isVerified) {
       const uploadTimestamps = userData.uploadTimestamps || [];
       const tenHoursAgo = Timestamp.fromMillis(Date.now() - 10 * 60 * 60 * 1000);
 

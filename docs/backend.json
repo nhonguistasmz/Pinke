@@ -101,6 +101,10 @@
             "type": "string",
             "format": "date-time"
           }
+        },
+        "isVerified": {
+          "type": "boolean",
+          "description": "Indicates if the user has a premium (verified) plan with unlimited uploads."
         }
       },
       "required": [
