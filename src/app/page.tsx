@@ -464,10 +464,10 @@ export default function Home() {
   return (
     <>
       <Onboarding />
-      <header className="p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
-        <div className="flex-1">
+      <header className="p-4 md:p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
+        <div className="flex-1 md:ml-0 ml-12">
           <motion.h1
-            className="text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
+            className="text-2xl md:text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
           >
             Pinke
           </motion.h1>

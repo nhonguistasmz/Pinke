@@ -20,6 +20,7 @@ import {
   MessageCircle as MessageCircleIcon,
   User,
   LogIn,
+  PanelLeft,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
@@ -42,7 +43,8 @@ import {
 import { useAdmin } from '@/hooks/useAdmin';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { PanelLeft } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
 
 function ConversationsList() {
   const { conversations, setCurrentConversation, currentConversation, startNewConversation } = useConversations();
@@ -272,14 +274,10 @@ function MainLayout({ children }: { children: React.ReactNode }) {
       {isMobile ? (
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="absolute top-4 right-4 z-20">
-              <PanelLeft />
-            </Button>
+             {/* This button is now part of the main content area */}
+             <div />
           </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0 border-r-0 bg-background/80 backdrop-blur-md flex flex-col overflow-y-auto">
-            <SheetHeader>
-                <SheetTitle className="sr-only">Menu de Navegação</SheetTitle>
-            </SheetHeader>
+          <SheetContent side="left" className="w-[85%] max-w-xs p-0 border-r-0 bg-background/80 backdrop-blur-lg flex flex-col overflow-y-auto">
             <SidebarContent />
           </SheetContent>
         </Sheet>
@@ -293,7 +291,19 @@ function MainLayout({ children }: { children: React.ReactNode }) {
           <SidebarContent />
         </motion.aside>
       )}
-      <div className="flex flex-col flex-1">{children}</div>
+      <main className="flex flex-col flex-1 h-screen overflow-hidden">
+        {children}
+        {isMobile && (
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="fixed top-4 left-4 z-20 bg-background/50 backdrop-blur-md rounded-full"
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <PanelLeft />
+          </Button>
+        )}
+      </main>
     </div>
   );
 }
