@@ -5,6 +5,8 @@ import { useState, useEffect } from 'react';
 import {
   AlertDialog,
   AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import {
   Carousel,
@@ -14,7 +16,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from './ui/button';
 import { BookOpen, Briefcase, FileImage, FileText, Sparkles, Zap, Handshake } from 'lucide-react';
 import PinkeLogo from './PinkeLogo';
@@ -67,6 +69,9 @@ export function Onboarding() {
   return (
     <AlertDialog open={showOnboarding} onOpenChange={setShowOnboarding}>
       <AlertDialogContent className="max-w-md p-0 border-0">
+        <AlertDialogHeader>
+            <AlertDialogTitle className="sr-only">Introdução à Pinke AI</AlertDialogTitle>
+        </AlertDialogHeader>
         <Carousel setApi={setApi} className="w-full">
           <CarouselContent>
             {/* Slide 1: Welcome */}
