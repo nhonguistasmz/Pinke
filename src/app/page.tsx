@@ -478,7 +478,7 @@ export default function Home() {
       </header>
 
       <div className="flex-1 flex flex-col p-4 overflow-hidden">
-        <ScrollArea className="flex-1 pr-3 -mr-3" ref={scrollAreaRef}>
+        <ScrollArea className="flex-1 -mr-4 pr-4 hide-scrollbar" ref={scrollAreaRef}>
           <div className="flex flex-col gap-6">
           {(messages || []).map((message) => (
               <motion.div
