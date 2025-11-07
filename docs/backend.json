@@ -93,6 +93,14 @@
           "type": "string",
           "enum": ["light", "dark"],
           "description": "The user's preferred color theme."
+        },
+        "uploadTimestamps": {
+          "type": "array",
+          "description": "An array of timestamps for each file upload.",
+          "items": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "required": [

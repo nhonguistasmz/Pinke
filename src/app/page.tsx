@@ -12,7 +12,7 @@ import { Message } from "@/lib/types";
 import { casualChatResponse } from "@/ai/flows/casual-chat-response";
 import { useAuth, useCollection, useMemoFirebase, useDoc, setDocumentNonBlocking } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc } from "firebase/firestore";
+import { getFirestore, collection, query, orderBy, Timestamp, getDocs, doc, getDoc, arrayUnion } from "firebase/firestore";
 import { useUser } from "@/firebase/provider";
 import { useConversations } from "@/lib/conversation-provider";
 import { generateConversationTitle } from "@/ai/flows/generate-conversation-title";
@@ -29,6 +29,7 @@ interface UserProfileData {
   name: string;
   email: string;
   photoURL?: string;
+  uploadTimestamps?: Timestamp[];
 }
 
 type ConversationMode = 'casual' | 'estudos' | 'negocios';
@@ -259,6 +260,11 @@ export default function Home() {
       setDocumentNonBlocking(conversationRef, { title }, { merge: true });
       setCurrentConversation(prev => prev ? { ...prev, title } : null);
     }
+
+    if (file) {
+      const userRef = doc(firestore, "users", user.uid);
+      setDocumentNonBlocking(userRef, { uploadTimestamps: arrayUnion(Timestamp.now()) }, { merge: true });
+    }
   
     const historyQuery = query(
       collection(firestore, "users", user.uid, "conversations", conversationId, "messages"),
@@ -336,8 +342,10 @@ export default function Home() {
     setGlowColor(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
   }
 
-  const handleAttachmentClick = () => {
-    if (user?.isAnonymous) {
+  const handleAttachmentClick = async () => {
+    if (!user || isUserLoading) return;
+
+    if (user.isAnonymous) {
         router.push('/signup');
         toast({
             title: 'Crie uma conta para continuar',
@@ -345,6 +353,27 @@ export default function Home() {
         });
         return;
     }
+
+    if (user.email !== 'brunomuhacha97@gmail.com') {
+      const userRef = doc(firestore, "users", user.uid);
+      const userSnap = await getDoc(userRef);
+      const userData = userSnap.data() as UserProfileData;
+      
+      const uploadTimestamps = userData.uploadTimestamps || [];
+      const tenHoursAgo = Timestamp.fromMillis(Date.now() - 10 * 60 * 60 * 1000);
+
+      const recentUploads = uploadTimestamps.filter(ts => ts > tenHoursAgo);
+
+      if (recentUploads.length >= 3) {
+        toast({
+          variant: "destructive",
+          title: "Limite de upload atingido",
+          description: "Você só pode carregar 3 arquivos a cada 10 horas. Tente novamente mais tarde.",
+        });
+        return;
+      }
+    }
+
     fileInputRef.current?.click();
   };
 
