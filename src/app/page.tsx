@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Card, CardContent } from "@/components/ui/card";
+import { Onboarding } from "@/components/Onboarding";
 
 
 interface UserProfileData {
@@ -312,10 +313,28 @@ export default function Home() {
     
     const tempInput = input;
     const tempFile = selectedFile;
+    const tempPreviewUrl = previewUrl;
 
     setInput("");
     setSelectedFile(null);
     setPreviewUrl(null);
+
+    const userMessage: Message = {
+        id: Date.now().toString(),
+        role: "user",
+        content: tempInput,
+        timestamp: Timestamp.now(),
+        imageUrl: tempFile?.type.startsWith('image/') ? tempPreviewUrl || undefined : undefined,
+        fileName: tempFile && !tempFile.type.startsWith('image/') ? tempFile.name : undefined,
+    };
+    
+    // Optimistic UI update
+    if (user.isAnonymous) {
+        setLocalMessages(prev => [...prev, userMessage]);
+    } else if (currentConversation) {
+        // This is tricky because we don't want to write to the cache of useCollection directly
+        // For now, we rely on the Firestore roundtrip to update the UI
+    }
     
     await sendMessage(tempInput, tempFile);
   };
@@ -444,6 +463,7 @@ export default function Home() {
 
   return (
     <>
+      <Onboarding />
       <header className="p-5 border-b border-border/30 flex items-center justify-between backdrop-blur-md bg-background/40 shadow-sm z-10">
         <div className="flex-1">
           <motion.h1
