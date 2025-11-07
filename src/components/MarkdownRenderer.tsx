@@ -23,14 +23,19 @@ export function MarkdownRenderer({ content, isDocument = false }: MarkdownRender
     setIsGenerating(true);
     setGeneratingFormat('docx');
     try {
-      const { fileDataUri } = await generateDocument({ content, format: 'docx' });
+        toast({
+            variant: 'destructive',
+            title: `Funcionalidade desativada`,
+            description: 'A geração de arquivos .docx está temporariamente desativada.',
+        });
+      // const { fileDataUri } = await generateDocument({ content, format: 'docx' });
       
-      const link = document.createElement('a');
-      link.href = fileDataUri;
-      link.download = `documento-pinke.docx`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      // const link = document.createElement('a');
+      // link.href = fileDataUri;
+      // link.download = `documento-pinke.docx`;
+      // document.body.appendChild(link);
+      // link.click();
+      // document.body.removeChild(link);
 
     } catch (error) {
       console.error(`Error generating docx document:`, error);
@@ -116,10 +121,10 @@ export function MarkdownRenderer({ content, isDocument = false }: MarkdownRender
       </div>
       {isDocument && (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={handleDownloadDocx} disabled={isGenerating}>
+          {/* <Button variant="outline" size="sm" onClick={handleDownloadDocx} disabled={isGenerating}>
             <Download className="mr-2 h-4 w-4" />
             {isGenerating && generatingFormat === 'docx' ? 'Gerando...' : 'Baixar .docx'}
-          </Button>
+          </Button> */}
           <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={isGenerating}>
             <Download className="mr-2 h-4 w-4" />
             {isGenerating && generatingFormat === 'pdf' ? 'Gerando...' : 'Baixar .pdf'}

@@ -6,7 +6,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import html2docx from 'html-to-docx';
 import { marked } from 'marked';
 
 
@@ -82,20 +81,6 @@ const generateDocumentFlow = ai.defineFlow(
       outputSchema: GenerateDocumentOutputSchema,
     },
     async ({ content, format }) => {
-        if (format !== 'docx') {
-            throw new Error('Formato de arquivo não suportado. Use "docx".');
-        }
-        
-        // Convert Markdown to HTML string
-        const htmlString = marked(content);
-
-        const buffer = await html2docx(htmlString);
-        const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
-        const base64 = Buffer.from(buffer).toString('base64');
-  
-        return {
-            fileDataUri: `data:${mimeType};base64,${base64}`,
-        };
+        throw new Error('DOCX generation is currently disabled.');
     }
 );
