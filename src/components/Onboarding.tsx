@@ -77,21 +77,22 @@ export function Onboarding() {
 
   return (
     <AlertDialog open={showOnboarding} onOpenChange={setShowOnboarding}>
-      <AlertDialogContent className="max-w-md p-0 border-0 bg-gradient-to-br from-background/80 via-background/60 to-background/40 backdrop-blur-md shadow-xl rounded-2xl">
+      <AlertDialogContent className="w-full max-w-none h-full max-h-none p-0 border-0 bg-gradient-to-br from-background/80 via-background/60 to-background/40 backdrop-blur-md shadow-xl rounded-none sm:rounded-2xl">
         <AlertDialogHeader>
           <AlertDialogTitle className="sr-only">Introdução à Pinke AI</AlertDialogTitle>
         </AlertDialogHeader>
-        <Carousel setApi={setApi} className="w-full">
-          <CarouselContent>
+        <Carousel setApi={setApi} className="w-full h-full">
+          <CarouselContent className="h-full">
             {/* Slide 1: Welcome */}
-            <CarouselItem>
+            <CarouselItem className="h-full">
               <motion.div
+                className="h-full"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5 }}
               >
-                <Card className="bg-transparent border-0">
-                  <CardContent className="flex flex-col items-center justify-center p-6 text-center aspect-square">
+                <Card className="bg-transparent border-0 h-full">
+                  <CardContent className="flex flex-col items-center justify-center p-6 text-center h-full">
                     <motion.div
                       className="p-4 bg-gradient-to-br from-pink-500/30 via-purple-500/30 to-blue-500/30 rounded-full mb-6 shadow-lg"
                       animate={{ rotate: 360 }}
@@ -117,13 +118,14 @@ export function Onboarding() {
             </CarouselItem>
 
             {/* Slide 2: Features */}
-            <CarouselItem>
+            <CarouselItem className="h-full">
               <motion.div
+                className="h-full"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5 }}
               >
-                <Card className="bg-transparent border-0">
+                <Card className="bg-transparent border-0 h-full">
                   <CardHeader>
                     <motion.div
                       className="text-center text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500"
@@ -135,7 +137,7 @@ export function Onboarding() {
                       O que a Pinke pode fazer?
                     </motion.div>
                   </CardHeader>
-                  <CardContent className="flex flex-col items-center justify-center p-6 pt-0 text-center gap-4">
+                  <CardContent className="flex flex-col items-center justify-center p-6 pt-0 text-center gap-4 h-full">
                     <div className="space-y-4 text-left w-full">
                       <motion.div
                         className="flex items-start gap-4"
@@ -186,14 +188,15 @@ export function Onboarding() {
             </CarouselItem>
             
             {/* Slide 3: Premium Plan */}
-            <CarouselItem>
+            <CarouselItem className="h-full">
               <motion.div
+                className="h-full"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5 }}
               >
-                <Card className="bg-transparent border-0">
-                  <CardContent className="flex flex-col items-center justify-center p-6 text-center aspect-square">
+                <Card className="bg-transparent border-0 h-full">
+                  <CardContent className="flex flex-col items-center justify-center p-6 text-center h-full">
                     <motion.div
                       className="p-4 bg-gradient-to-br from-pink-500/30 via-purple-500/30 to-blue-500/30 rounded-full mb-4 shadow-lg"
                       animate={{ scale: [1, 1.1, 1] }}
