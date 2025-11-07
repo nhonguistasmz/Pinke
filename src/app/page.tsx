@@ -24,6 +24,7 @@ import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { motion } from "framer-motion";
 import { useIsMobile } from "@/hooks/use-mobile";
 import PinkeLogo from "@/components/PinkeLogo";
+import { ToastAction } from "@/components/ui/toast";
 
 interface UserProfileData {
   name: string;
@@ -367,8 +368,19 @@ export default function Home() {
       if (recentUploads.length >= 3) {
         toast({
           variant: "destructive",
-          title: "Limite de upload atingido",
-          description: "Você só pode carregar 3 arquivos a cada 10 horas. Tente novamente mais tarde.",
+          title: "Limite de upload atingido!",
+          description: "Faça o upgrade para continuar enviando arquivos.",
+          action: (
+            <ToastAction 
+              altText="Fazer Upgrade"
+              onClick={() => {
+                const message = encodeURIComponent("Olá, gostaria de fazer o upgrade do meu plano na Pinke AI.");
+                window.open(`https://wa.me/258841744906?text=${message}`, '_blank');
+              }}
+            >
+              Fazer Upgrade
+            </ToastAction>
+          ),
         });
         return;
       }
@@ -641,5 +653,7 @@ export default function Home() {
     </>
   );
 }
+
+    
 
     
