@@ -16,7 +16,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
 import { BookOpen, Briefcase, FileImage, FileText, Sparkles, Zap, Handshake } from 'lucide-react';
 import PinkeLogo from './PinkeLogo';
