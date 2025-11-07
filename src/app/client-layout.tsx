@@ -19,6 +19,7 @@ import {
   Shield,
   MessageCircle as MessageCircleIcon,
   User,
+  LogIn,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
@@ -208,6 +209,24 @@ function MainLayout({ children }: { children: React.ReactNode }) {
         <ConversationsList />
       </nav>
       <div className="p-4 border-t border-border/30 text-center text-sm text-muted-foreground flex flex-col gap-2">
+        {user && user.isAnonymous && (
+            <>
+              <Button
+                variant="default"
+                className="w-full justify-start gap-3 rounded-xl shadow-sm"
+                onClick={() => router.push('/signup')}
+              >
+                <UserCircle className="w-5 h-5" /> Criar Conta
+              </Button>
+              <Button
+                variant="ghost"
+                className="w-full justify-start gap-3 rounded-xl hover:bg-primary/10 transition-all duration-300 text-foreground hover:text-primary shadow-sm"
+                onClick={() => router.push('/login')}
+              >
+                <LogIn className="w-5 h-5" /> Entrar
+              </Button>
+            </>
+          )}
         {user && !user.isAnonymous && (
           <>
             <Button
