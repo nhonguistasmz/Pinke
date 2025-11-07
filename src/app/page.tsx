@@ -5,7 +5,7 @@
 import { useState, useRef, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, Mic, Paperclip, X, FileText, Copy } from "lucide-react";
+import { Sparkles, Send, Mic, Paperclip, X, FileText, Copy, Award, Zap } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/lib/types";
@@ -24,7 +24,18 @@ import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { motion } from "framer-motion";
 import { useIsMobile } from "@/hooks/use-mobile";
 import PinkeLogo from "@/components/PinkeLogo";
-import { ToastAction } from "@/components/ui/toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Card, CardContent } from "@/components/ui/card";
+
 
 interface UserProfileData {
   name: string;
@@ -63,6 +74,9 @@ export default function Home() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [conversationMode, setConversationMode] = useState<ConversationMode>('casual');
   const [isThinking, setIsThinking] = useState(false);
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+  const [showUpgradeDetails, setShowUpgradeDetails] = useState(false);
+
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -168,6 +182,7 @@ export default function Home() {
     if ((!messageContent.trim() && !file) || !user) return;
   
     setIsThinking(true);
+    setShowUpgradePrompt(false);
 
     let fileDataUri: string | undefined = undefined;
     if (file) {
@@ -338,6 +353,7 @@ export default function Home() {
 
   const handleAttachmentClick = async () => {
     if (!user || isUserLoading) return;
+    setShowUpgradePrompt(false);
 
     if (user.isAnonymous) {
         router.push('/signup');
@@ -352,7 +368,6 @@ export default function Home() {
     const userSnap = await getDoc(userRef);
     const userData = userSnap.data() as UserProfileData;
 
-    // Admin and verified users bypass the limit
     if (user.email !== 'brunomuhacha97@gmail.com' && !userData.isVerified) {
       const uploadTimestamps = userData.uploadTimestamps || [];
       const tenHoursAgo = Timestamp.fromMillis(Date.now() - 10 * 60 * 60 * 1000);
@@ -360,22 +375,7 @@ export default function Home() {
       const recentUploads = uploadTimestamps.filter(ts => ts > tenHoursAgo);
 
       if (recentUploads.length >= 3) {
-        toast({
-          variant: "destructive",
-          title: "Limite de upload atingido!",
-          description: "Faça o upgrade para continuar enviando arquivos.",
-          action: (
-            <ToastAction 
-              altText="Fazer Upgrade"
-              onClick={() => {
-                const message = encodeURIComponent("Olá, gostaria de fazer o upgrade do meu plano na Pinke AI.");
-                window.open(`https://wa.me/258841744906?text=${message}`, '_blank');
-              }}
-            >
-              Fazer Upgrade
-            </ToastAction>
-          ),
-        });
+        setShowUpgradePrompt(true);
         return;
       }
     }
@@ -425,6 +425,14 @@ export default function Home() {
       description: "A resposta da Pinke foi copiada para sua área de transferência.",
     });
   };
+
+  const handleUpgrade = () => {
+    const message = encodeURIComponent("Olá, gostaria de fazer o upgrade do meu plano na Pinke AI.");
+    window.open(`https://wa.me/258841744906?text=${message}`, '_blank');
+    setShowUpgradeDetails(false);
+    setShowUpgradePrompt(false);
+  };
+
 
   useEffect(() => {
     const scrollViewport = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
@@ -563,6 +571,26 @@ export default function Home() {
       </div>
 
       <div className="p-4 border-t border-border/30 bg-background/50 backdrop-blur-md">
+          {showUpgradePrompt && (
+            <motion.div initial={{y: 50, opacity: 0}} animate={{y: 0, opacity: 1}}>
+              <Card className="mb-4 bg-gradient-to-r from-pink-500/10 via-purple-500/10 to-blue-500/10 border-primary/20">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary/20 rounded-full">
+                      <Award className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold">Atingiu o limite de uploads.</h4>
+                      <p className="text-sm text-muted-foreground">Faça o upgrade para continuar enviando arquivos.</p>
+                    </div>
+                  </div>
+                  <Button size="sm" onClick={() => setShowUpgradeDetails(true)}>
+                    Fazer Upgrade
+                  </Button>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
           {(!messages || messages.length === 0) && !isThinking && (
              <div className="mb-4 flex flex-row gap-2 overflow-x-auto pb-2">
                 {iceBreakers.map((q) => (
@@ -644,10 +672,31 @@ export default function Home() {
             </motion.button>
           </form>
         </div>
+
+        <AlertDialog open={showUpgradeDetails} onOpenChange={setShowUpgradeDetails}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <div className="flex justify-center mb-4">
+                    <div className="p-3 bg-primary/20 rounded-full">
+                        <Zap className="w-8 h-8 text-primary" />
+                    </div>
+                </div>
+                <AlertDialogTitle className="text-center text-2xl">Faça o Upgrade para o Plano Premium</AlertDialogTitle>
+                <AlertDialogDescription className="text-center">
+                    Libere todo o potencial da Pinke com uploads ilimitados e suporte prioritário.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="text-center my-4">
+                    <p className="text-4xl font-bold">50 MZN<span className="text-lg font-normal text-muted-foreground">/mês</span></p>
+                </div>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleUpgrade}>
+                    Pagar com WhatsApp
+                </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </>
   );
 }
-
-    
-
-    
