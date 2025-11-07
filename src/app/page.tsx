@@ -23,6 +23,7 @@ import { signInAnonymously } from "firebase/auth";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { motion } from "framer-motion";
 import { useIsMobile } from "@/hooks/use-mobile";
+import PinkeLogo from "@/components/PinkeLogo";
 
 interface UserProfileData {
   name: string;
@@ -241,11 +242,10 @@ export default function Home() {
       return;
     }
   
-    // Use the userMessage object directly for consistency, but clean it first
     const { id, ...messageData } = userMessage;
-    // Create a clean object to send to Firestore, removing undefined fields
+
     const firestoreMessageData = Object.fromEntries(
-        Object.entries(messageData).filter(([_, v]) => v !== undefined)
+        Object.entries(messageData).filter(([, v]) => v !== undefined)
     );
 
     await addDocumentNonBlocking(
@@ -337,6 +337,14 @@ export default function Home() {
   }
 
   const handleAttachmentClick = () => {
+    if (user?.isAnonymous) {
+        router.push('/signup');
+        toast({
+            title: 'Crie uma conta para continuar',
+            description: 'Você precisa de uma conta para enviar arquivos.',
+        });
+        return;
+    }
     fileInputRef.current?.click();
   };
 
@@ -420,10 +428,10 @@ export default function Home() {
                 transition={{ duration: 0.4 }}
               >
                 {message.role === "assistant" && (
-                  <Avatar className="w-9 h-9 shadow-md">
-                     <AvatarFallback className="bg-gradient-to-br from-pink-500 to-purple-500 text-white">
-                      <Sparkles className="w-4 h-4" />
-                    </AvatarFallback>
+                  <Avatar className="w-9 h-9 shadow-md flex-shrink-0">
+                     <div className="w-full h-full flex items-center justify-center rounded-full bg-gradient-to-br from-pink-500/10 to-purple-500/10">
+                        <PinkeLogo className="w-9 h-9" />
+                      </div>
                   </Avatar>
                 )}
                 <div
@@ -464,7 +472,7 @@ export default function Home() {
                   )}
                 </div>
                 {message.role === "user" && (
-                  <Avatar className="w-9 h-9 shadow-md">
+                  <Avatar className="w-9 h-9 shadow-md flex-shrink-0">
                     <AvatarImage src={userProfile?.photoURL} alt={userProfile?.name} />
                     <AvatarFallback>{userProfile?.name ? userProfile.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                   </Avatar>
@@ -477,10 +485,10 @@ export default function Home() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <Avatar className="w-9 h-9 shadow-md">
-                  <AvatarFallback className="bg-gradient-to-br from-pink-500 to-purple-500 text-white">
-                    <Sparkles className="w-4 h-4" />
-                  </AvatarFallback>
+                <Avatar className="w-9 h-9 shadow-md flex-shrink-0">
+                    <div className="w-full h-full flex items-center justify-center rounded-full bg-gradient-to-br from-pink-500/10 to-purple-500/10">
+                        <PinkeLogo className="w-9 h-9" />
+                    </div>
                 </Avatar>
                 <div className="bg-secondary text-secondary-foreground p-4 rounded-3xl rounded-bl-lg max-w-lg shadow-lg">
                   <div className="typing-indicator">
@@ -507,7 +515,9 @@ export default function Home() {
                         y: { repeat: Infinity, duration: 2.5, ease: 'easeInOut' }
                     }}
                 >
-                  <Sparkles className="w-16 h-16 text-primary" />
+                  <div className="w-20 h-20">
+                    <PinkeLogo />
+                  </div>
                 </motion.div>
                 <h2 className="text-3xl font-bold">Olá! Eu sou a Pinke.</h2>
                 <p className="text-muted-foreground mt-2">Selecione um modo ou inicie uma nova conversa.</p>
@@ -563,7 +573,7 @@ export default function Home() {
                 variant="ghost"
                 className="rounded-full w-10 h-10 hover:bg-primary/10 transition-all"
                 onClick={handleAttachmentClick}
-                disabled={!user || isUserLoading || isThinking}
+                disabled={isUserLoading || isThinking}
                 >
                 <Paperclip className="w-5 h-5 text-primary" />
                 <span className="sr-only">Anexar arquivo</span>
@@ -602,3 +612,5 @@ export default function Home() {
     </>
   );
 }
+
+    
