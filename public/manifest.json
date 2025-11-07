@@ -1,0 +1,17 @@
+{
+  "theme_color": "#a855f7",
+  "background_color": "#262626",
+  "display": "standalone",
+  "scope": "/",
+  "start_url": "/",
+  "name": "Pinke AI",
+  "short_name": "Pinke",
+  "description": "Uma assistente de IA amigável e casual.",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
